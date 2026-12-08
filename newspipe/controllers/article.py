@@ -127,6 +127,34 @@ class ArticleController(AbstractController):
         articles_counter = Counter({int(key): count for key, count in rows})
         return articles_counter, articles
 
+    def get_history_by_category(self, year=None):
+        """
+        Count articles per year (or per month of the given year) and category.
+
+        Returns ``(bucket, category_id, count)`` tuples; ``category_id`` is
+        None for uncategorized articles.  ``Article.category_id`` mirrors the
+        feed's category, so no join is needed and the query reads the same
+        rows as ``get_history``.
+        """
+        counted = super().read().filter(Article.date.isnot(None))
+        if year is not None:
+            start, end = self._period_bounds(year)
+            counted = counted.filter(Article.date >= start, Article.date < end)
+            bucket = sqlalchemy.extract("month", Article.date)
+        else:
+            bucket = sqlalchemy.extract("year", Article.date)
+
+        rows = (
+            counted.with_entities(
+                bucket.label("bucket"), Article.category_id, func.count(Article.id)
+            )
+            .order_by(None)
+            .group_by("bucket", Article.category_id)
+            .all()
+        )
+        # extract() yields a Decimal on PostgreSQL; the chart expects integers.
+        return [(int(key), category_id, count) for key, category_id, count in rows]
+
     def read_light(self, **filters):
         return (
             super()

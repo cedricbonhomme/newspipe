@@ -26,11 +26,21 @@
     <div class="col">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <small id="history-summary" class="text-muted"></small>
-        <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('Scale') }}">
-          <input type="radio" class="btn-check" name="history-scale" id="scale-linear" value="linear" autocomplete="off" checked>
-          <label class="btn btn-outline-secondary" for="scale-linear">{{ _('Linear') }}</label>
-          <input type="radio" class="btn-check" name="history-scale" id="scale-log" value="logarithmic" autocomplete="off">
-          <label class="btn btn-outline-secondary" for="scale-log">{{ _('Logarithmic') }}</label>
+        <div class="d-flex flex-wrap gap-2">
+          <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('View') }}">
+            <input type="radio" class="btn-check" name="history-view" id="view-total" value="total" autocomplete="off" checked>
+            <label class="btn btn-outline-secondary" for="view-total">{{ _('Total') }}</label>
+            <input type="radio" class="btn-check" name="history-view" id="view-category" value="category" autocomplete="off">
+            <label class="btn btn-outline-secondary" for="view-category">{{ _('By category') }}</label>
+          </div>
+          <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('Scale') }}">
+            <input type="radio" class="btn-check" name="history-scale" id="scale-linear" value="linear" autocomplete="off" checked>
+            <label class="btn btn-outline-secondary" for="scale-linear">{{ _('Linear') }}</label>
+            <input type="radio" class="btn-check" name="history-scale" id="scale-log" value="logarithmic" autocomplete="off">
+            <label class="btn btn-outline-secondary" for="scale-log">{{ _('Logarithmic') }}</label>
+            <input type="radio" class="btn-check" name="history-scale" id="scale-percent" value="percent" autocomplete="off">
+            <label class="btn btn-outline-secondary d-none" for="scale-percent">100%</label>
+          </div>
         </div>
       </div>
       <div class="history-chart">
@@ -82,94 +92,252 @@
 
     const numberFmt = new Intl.NumberFormat();
     const compactFmt = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+    const percentFmt = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
     const monthName = (m, style) => new Date(2000, m - 1, 1).toLocaleString(undefined, { month: style });
 
     // Values are only printed on the bars while they are wide enough to hold them.
     const MAX_LABELLED_BARS = 20;
+    // Beyond this, categories fold into "Other": more stacked hues cannot be told apart.
+    const TOP_CATEGORIES = 8;
+    // Categorical hues in fixed order, stepped per theme and validated for
+    // colour-vision deficiencies against the page background. "Other" and
+    // "Uncategorized" are greys on purpose: they are not a category.
+    const PALETTE = {
+      light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
+      dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
+    };
+    const GREYS = {
+      light: { other: "#7d838a", none: "#b0b5bb" },
+      dark: { other: "#969da4", none: "#5c636a" },
+    };
 
-    function themeColors() {
+    const state = { view: "total", scale: "linear" };
+    let chart = null;
+    let totals = null;       // { keys, labels, fullLabels, ongoing, values, total }
+    let byCategory = null;   // [{ name, kind, slot, counts }], loaded on demand
+
+    function theme() {
       const css = getComputedStyle(document.documentElement);
+      const mode = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "dark" : "light";
       return {
+        mode: mode,
         text: css.getPropertyValue("--bs-body-color").trim(),
         muted: css.getPropertyValue("--bs-secondary-color").trim(),
         grid: css.getPropertyValue("--bs-border-color-translucent").trim(),
+        surface: css.getPropertyValue("--bs-body-bg").trim(),
         bar: css.getPropertyValue("--bs-primary-rgb").trim(),
       };
     }
+    let colors = theme();
 
-    fetch("/stats/history.json" + period)
-    .then(response => response.json())
-    .then(result => {
-      document.getElementById("spinner").remove();
+    // The API skips periods without articles: fill the gaps so the axis
+    // keeps a regular time scale instead of silently dropping years.
+    function buildKeys(known) {
+      if (year !== null) {
+        return Array.from({ length: 12 }, (_, i) => i + 1);
+      }
+      const first = known.length ? Math.min(...known) : now.getFullYear();
+      const last = known.length ? Math.max(...known) : now.getFullYear();
+      return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    }
 
-      // The API skips periods without articles: fill the gaps so the axis
-      // keeps a regular time scale instead of silently dropping years.
+    function prepareTotals(result) {
       const counts = new Map(Object.entries(result).map(([k, v]) => [parseInt(k, 10), v]));
-      let keys;
-      if (year === null) {
-        const known = [...counts.keys()];
-        const first = known.length ? Math.min(...known) : now.getFullYear();
-        const last = known.length ? Math.max(...known) : now.getFullYear();
-        keys = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-      } else {
-        keys = Array.from({ length: 12 }, (_, i) => i + 1);
-      }
+      const keys = buildKeys([...counts.keys()]);
       const values = keys.map(k => counts.get(k) || 0);
-      const labels = keys.map(k => year === null ? String(k) : monthName(k, "short"));
-      const fullLabels = keys.map(k => year === null ? String(k) : monthName(k, "long") + " " + year);
+      return {
+        keys: keys,
+        values: values,
+        total: values.reduce((a, b) => a + b, 0),
+        labels: keys.map(k => year === null ? String(k) : monthName(k, "short")),
+        fullLabels: keys.map(k => year === null ? String(k) : monthName(k, "long") + " " + year),
+        // The current year (or month) is still being filled: draw it lighter.
+        ongoing: keys.map(k => year === null
+          ? k === now.getFullYear()
+          : year === now.getFullYear() && k === now.getMonth() + 1),
+      };
+    }
 
-      // The current year (or month) is still being filled: draw it lighter.
-      const ongoing = keys.map(k => year === null
-        ? k === now.getFullYear()
-        : year === now.getFullYear() && k === now.getMonth() + 1);
-
-      const total = values.reduce((a, b) => a + b, 0);
-      const summary = document.getElementById("history-summary");
-      if (total > 0) {
-        const peak = values.indexOf(Math.max(...values));
-        summary.textContent = year === null
-          ? `${numberFmt.format(total)} articles since ${keys[0]} · peak: ${fullLabels[peak]} (${numberFmt.format(values[peak])})`
-          : `${numberFmt.format(total)} articles in ${year} · peak: ${fullLabels[peak]} (${numberFmt.format(values[peak])})`;
-      } else {
-        summary.textContent = "No articles for this period.";
+    function prepareCategories(result) {
+      const names = new Map(result.categories.map(c => [c.id, c.name]));
+      const allTime = new Map(result.categories.map(c => [c.id, c.total]));
+      const index = new Map(totals.keys.map((k, i) => [k, i]));
+      const perCategory = new Map();
+      result.counts.forEach(row => {
+        const i = index.get(row.bucket);
+        if (i === undefined) {
+          return;
+        }
+        // An id the category list does not know is treated as uncategorized.
+        const id = names.has(row.category_id) ? row.category_id : null;
+        if (!perCategory.has(id)) {
+          perCategory.set(id, new Array(totals.keys.length).fill(0));
+        }
+        perCategory.get(id)[i] += row.count;
+      });
+      // The top categories and their colours come from the all-time volume,
+      // not from this period, so a category keeps its colour between the
+      // all-years and the year views. Largest at the baseline, greys on top.
+      const top = [...allTime.entries()]
+        .filter(([, total]) => total > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, TOP_CATEGORIES)
+        .map(([id]) => id);
+      const series = top
+        .map((id, slot) => ({ name: names.get(id), kind: "category", slot: slot, counts: perCategory.get(id) }))
+        .filter(item => item.counts !== undefined);
+      const rest = [...perCategory.entries()].filter(([id]) => id !== null && !top.includes(id));
+      if (rest.length) {
+        const counts = totals.keys.map((_, i) => rest.reduce((acc, [, c]) => acc + c[i], 0));
+        const label = rest.length === 1 ? "Other (1 category)" : `Other (${rest.length} categories)`;
+        series.push({ name: label, kind: "other", counts: counts });
       }
+      if (perCategory.has(null)) {
+        series.push({ name: "Uncategorized", kind: "none", counts: perCategory.get(null) });
+      }
+      return series;
+    }
 
-      let colors = themeColors();
-      const barColors = () => ongoing.map(o => `rgba(${colors.bar}, ${o ? 0.45 : 1})`);
+    function seriesColor(series) {
+      if (series.kind === "category") {
+        return PALETTE[colors.mode][series.slot];
+      }
+      return GREYS[colors.mode][series.kind];
+    }
 
-      const chart = new Chart(canvas.getContext("2d"), {
+    function fade(i, color) {
+      return totals.ongoing[i] ? color + "73" : color;  // ~45% opacity
+    }
+
+    function updateSummary() {
+      const summary = document.getElementById("history-summary");
+      if (totals.total === 0) {
+        summary.textContent = "No articles for this period.";
+        return;
+      }
+      const peak = totals.values.indexOf(Math.max(...totals.values));
+      const scope = year === null ? `since ${totals.keys[0]}` : `in ${year}`;
+      summary.textContent = `${numberFmt.format(totals.total)} articles ${scope} · `
+        + `peak: ${totals.fullLabels[peak]} (${numberFmt.format(totals.values[peak])})`;
+    }
+
+    function datasets() {
+      if (state.view === "total") {
+        return [{
+          label: "Articles",
+          data: totals.values,
+          counts: totals.values,
+          backgroundColor: totals.ongoing.map(o => `rgba(${colors.bar}, ${o ? 0.45 : 1})`),
+          borderRadius: 3,
+          maxBarThickness: 48,
+        }];
+      }
+      return byCategory.map(series => {
+        const color = seriesColor(series);
+        return {
+          label: series.name,
+          counts: series.counts,
+          data: state.scale === "percent"
+            ? series.counts.map((c, i) => totals.values[i] ? 100 * c / totals.values[i] : 0)
+            : series.counts,
+          backgroundColor: series.counts.map((_, i) => fade(i, color)),
+          // A thin gap in the page colour separates the stacked segments.
+          borderColor: colors.surface,
+          borderWidth: { top: 1, bottom: 1, left: 0, right: 0 },
+          borderSkipped: false,
+          maxBarThickness: 48,
+        };
+      });
+    }
+
+    function yAxis() {
+      const base = {
+        stacked: state.view === "category",
+        beginAtZero: true,
+        grid: { color: () => colors.grid },
+        border: { display: false },
+        ticks: { color: () => colors.muted, callback: value => compactFmt.format(value) },
+      };
+      if (state.scale === "logarithmic") {
+        // Only label powers of ten, the minor ticks are just noise.
+        return Object.assign(base, {
+          type: "logarithmic",
+          min: 1,
+          ticks: {
+            color: () => colors.muted,
+            callback: value => Number.isInteger(Math.log10(value)) ? compactFmt.format(value) : "",
+          },
+        });
+      }
+      if (state.scale === "percent") {
+        return Object.assign(base, {
+          type: "linear",
+          max: 100,
+          ticks: { color: () => colors.muted, callback: value => value + "%" },
+        });
+      }
+      return Object.assign(base, { type: "linear" });
+    }
+
+    function render() {
+      const stacked = state.view === "category";
+      if (state.view === "category" && byCategory === null) {
+        return;
+      }
+      chart.data.datasets = datasets();
+      chart.options.scales.x.stacked = stacked;
+      chart.options.scales.y = yAxis();
+      chart.options.plugins.legend.display = stacked;
+      chart.options.plugins.tooltip.mode = stacked ? "index" : "nearest";
+      chart.update();
+    }
+
+    function tooltipLabel(item) {
+      const count = item.dataset.counts[item.dataIndex];
+      const barTotal = totals.values[item.dataIndex];
+      if (state.view === "total") {
+        const share = totals.total ? count / totals.total : 0;
+        return `${numberFmt.format(count)} articles (${percentFmt.format(share)} of total)`;
+      }
+      if (!count) {
+        return null;
+      }
+      return `${item.dataset.label}: ${numberFmt.format(count)} (${percentFmt.format(count / barTotal)})`;
+    }
+
+    function createChart() {
+      chart = new Chart(canvas.getContext("2d"), {
         type: "bar",
-        data: {
-          labels: labels,
-          datasets: [{
-            label: "Articles",
-            data: values,
-            backgroundColor: barColors(),
-            borderRadius: 3,
-            maxBarThickness: 48,
-          }],
-        },
+        data: { labels: totals.labels, datasets: [] },
         plugins: [ChartDataLabels],
         options: {
           responsive: true,
           maintainAspectRatio: false,
           layout: { padding: { top: 20 } },
+          interaction: { intersect: true },
           plugins: {
-            legend: { display: false },
             title: { display: false },
+            legend: {
+              display: false,
+              position: "top",
+              labels: { color: () => colors.text, boxWidth: 12, boxHeight: 12 },
+            },
             tooltip: {
-              displayColors: false,
+              displayColors: () => state.view === "category",
+              filter: item => tooltipLabel(item) !== null,
+              itemSort: (a, b) => b.dataset.counts[b.dataIndex] - a.dataset.counts[a.dataIndex],
               callbacks: {
-                title: items => fullLabels[items[0].dataIndex] + (ongoing[items[0].dataIndex] ? " (so far)" : ""),
-                label: item => {
-                  const share = total ? (100 * item.parsed.y / total).toFixed(1) : 0;
-                  return `${numberFmt.format(item.parsed.y)} articles (${share}% of total)`;
-                },
-                footer: () => "Click to see details",
+                title: items => totals.fullLabels[items[0].dataIndex] + (totals.ongoing[items[0].dataIndex] ? " (so far)" : ""),
+                label: tooltipLabel,
+                footer: items => (state.view === "category"
+                  ? `Total: ${numberFmt.format(totals.values[items[0].dataIndex])} articles\n` : "")
+                  + "Click to see details",
               },
             },
             datalabels: {
-              display: ctx => ctx.chart.data.labels.length <= MAX_LABELLED_BARS && ctx.dataset.data[ctx.dataIndex] > 0,
+              display: ctx => state.view === "total"
+                && ctx.chart.data.labels.length <= MAX_LABELLED_BARS
+                && ctx.dataset.data[ctx.dataIndex] > 0,
               anchor: "end",
               align: "end",
               offset: 2,
@@ -183,47 +351,85 @@
               grid: { display: false },
               ticks: { color: () => colors.text, autoSkip: true, maxRotation: 0 },
             },
-            y: {
-              type: "linear",
-              beginAtZero: true,
-              grid: { color: () => colors.grid },
-              border: { display: false },
-              ticks: { color: () => colors.muted, callback: value => compactFmt.format(value) },
-            },
+            y: yAxis(),
           },
           onHover: (evt, elements) => {
             evt.native.target.style.cursor = elements.length ? "pointer" : "default";
           },
           onClick: (evt, elements) => {
-            if (elements.length && values[elements[0].index] > 0) {
-              window.location = `${basePath}/${keys[elements[0].index]}`;
+            if (elements.length && totals.values[elements[0].index] > 0) {
+              window.location = `${basePath}/${totals.keys[elements[0].index]}`;
             }
           },
         },
       });
+      render();
+    }
 
-      // Logarithmic scale keeps the small early years readable next to the big ones.
+    // Log and 100% only make sense in one view each: a stacked bar cannot be
+    // drawn on a log scale, and a single total is always 100%.
+    function syncScaleButtons() {
+      const allowed = state.view === "total" ? ["linear", "logarithmic"] : ["linear", "percent"];
       document.querySelectorAll("input[name='history-scale']").forEach(input => {
-        input.addEventListener("change", () => {
-          const y = chart.options.scales.y;
-          y.type = input.value;
-          if (input.value === "logarithmic") {
-            y.min = 1;
-            // Only label powers of ten, the minor ticks are just noise.
-            y.ticks.callback = value => Number.isInteger(Math.log10(value)) ? compactFmt.format(value) : "";
-          } else {
-            delete y.min;
-            y.ticks.callback = value => compactFmt.format(value);
-          }
-          chart.update();
-        });
+        const label = document.querySelector(`label[for='${input.id}']`);
+        label.classList.toggle("d-none", !allowed.includes(input.value));
       });
+      if (!allowed.includes(state.scale)) {
+        state.scale = "linear";
+        document.getElementById("scale-linear").checked = true;
+      }
+    }
+
+    document.querySelectorAll("input[name='history-scale']").forEach(input => {
+      input.addEventListener("change", () => {
+        state.scale = input.value;
+        if (chart) {
+          render();
+        }
+      });
+    });
+
+    // The per-category counts are only fetched the first time they are shown.
+    function showView() {
+      if (state.view === "total" || byCategory !== null) {
+        render();
+        return;
+      }
+      fetch("/stats/history.json" + period + "?by=category")
+      .then(response => response.json())
+      .then(result => {
+        byCategory = prepareCategories(result);
+        if (state.view === "category") {
+          render();
+        }
+      }).catch(error => console.error("Error:", error));
+    }
+
+    document.querySelectorAll("input[name='history-view']").forEach(input => {
+      input.addEventListener("change", () => {
+        state.view = input.value;
+        syncScaleButtons();
+        if (chart) {
+          showView();
+        }
+      });
+    });
+
+    fetch("/stats/history.json" + period)
+    .then(response => response.json())
+    .then(result => {
+      document.getElementById("spinner").remove();
+      totals = prepareTotals(result);
+      updateSummary();
+      createChart();
+      if (state.view === "category") {
+        showView();
+      }
 
       // Follow the light/dark theme switch.
       new MutationObserver(() => {
-        colors = themeColors();
-        chart.data.datasets[0].backgroundColor = barColors();
-        chart.update();
+        colors = theme();
+        render();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
     }).catch((error) => {
       console.error("Error:", error);
