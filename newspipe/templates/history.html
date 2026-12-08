@@ -5,15 +5,8 @@
 <script src="{{ url_for('static', filename='npm_components/chartjs-plugin-datalabels/dist/chartjs-plugin-datalabels.min.js') }}"></script>
 <style>
   .history-pagination { white-space: nowrap; }
-  .chart-container {
-    display: block;
-    float: none;
-    width: 20%;
-    margin-top: 0px;
-    margin-right:0px;
-    margin-left:0px;
-    height: auto;
-  }
+  .history-chart { position: relative; height: 420px; }
+  .history-chart canvas { cursor: pointer; }
 </style>
 {% endblock %}
 {% block content %}
@@ -30,11 +23,22 @@
 
   {% if month == None %}
   <div class="row">
-    <div class="col chart-container">
-      <div id="spinner" class="d-flex justify-content-center">
-          <div class="spinner-border" role="status"><span class="sr-only">{{ _('Loading…') }}</span></div>
+    <div class="col">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <small id="history-summary" class="text-muted"></small>
+        <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('Scale') }}">
+          <input type="radio" class="btn-check" name="history-scale" id="scale-linear" value="linear" autocomplete="off" checked>
+          <label class="btn btn-outline-secondary" for="scale-linear">{{ _('Linear') }}</label>
+          <input type="radio" class="btn-check" name="history-scale" id="scale-log" value="logarithmic" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="scale-log">{{ _('Logarithmic') }}</label>
+        </div>
       </div>
-      <canvas id="stats-history"></canvas>
+      <div class="history-chart">
+        <div id="spinner" class="d-flex justify-content-center">
+          <div class="spinner-border" role="status"><span class="visually-hidden">{{ _('Loading…') }}</span></div>
+        </div>
+        <canvas id="stats-history"></canvas>
+      </div>
     </div>
   </div>
   {% endif %}
@@ -65,110 +69,165 @@
 </div><!-- /.container -->
 <script>
   document.addEventListener("DOMContentLoaded", function() {
-    var months = [ "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December" ];
-
-    // Function to generate colors with dark blue for higher values
-    function generateBlueGradient(values) {
-      const maxVal = Math.max(...values); // Find the maximum value for scaling
-      let colors = [];
-      values.forEach(value => {
-        let intensity = 1 - value / maxVal; // Inverse intensity (higher value = darker)
-        let blue = Math.floor(100 + 155 * intensity); // Scale blue to range 100-255 (dark blue)
-        let green = Math.floor(50 + 100 * intensity); // Adjust green for balanced blue tones
-        colors.push(`rgba(0, ${green}, ${blue}, 1)`); // No black, only dark blue
-      });
-      return colors;
+    const canvas = document.getElementById("stats-history");
+    if (!canvas) {
+      return;
     }
 
-    var period = window.location.pathname.split("/history")[1];
-    if (period == null) {
-      period = "";
+    // "", "/2025": the chart is only drawn for all years or for one year.
+    const basePath = window.location.pathname.replace(/\/+$/, "");
+    const period = basePath.split("/history")[1] || "";
+    const year = period ? parseInt(period.split("/")[1], 10) : null;
+    const now = new Date();
+
+    const numberFmt = new Intl.NumberFormat();
+    const compactFmt = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+    const monthName = (m, style) => new Date(2000, m - 1, 1).toLocaleString(undefined, { month: style });
+
+    // Values are only printed on the bars while they are wide enough to hold them.
+    const MAX_LABELLED_BARS = 20;
+
+    function themeColors() {
+      const css = getComputedStyle(document.documentElement);
+      return {
+        text: css.getPropertyValue("--bs-body-color").trim(),
+        muted: css.getPropertyValue("--bs-secondary-color").trim(),
+        grid: css.getPropertyValue("--bs-border-color-translucent").trim(),
+        bar: css.getPropertyValue("--bs-primary-rgb").trim(),
+      };
     }
 
-    if (period.split('/').length - 1 < 2) {
-      fetch("/stats/history.json" + period)
-      .then(response => response.json())
-      .then(result => {
-        var element = document.getElementById("spinner");
-        element.parentNode.removeChild(element);
+    fetch("/stats/history.json" + period)
+    .then(response => response.json())
+    .then(result => {
+      document.getElementById("spinner").remove();
 
-        if (period.split('/').length - 1 == 1) {
-          var labels = Object.keys(result).map(function(e){return months[e-1]});
-        } else {
-          var labels = Object.keys(result);
-        }
+      // The API skips periods without articles: fill the gaps so the axis
+      // keeps a regular time scale instead of silently dropping years.
+      const counts = new Map(Object.entries(result).map(([k, v]) => [parseInt(k, 10), v]));
+      let keys;
+      if (year === null) {
+        const known = [...counts.keys()];
+        const first = known.length ? Math.min(...known) : now.getFullYear();
+        const last = known.length ? Math.max(...known) : now.getFullYear();
+        keys = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+      } else {
+        keys = Array.from({ length: 12 }, (_, i) => i + 1);
+      }
+      const values = keys.map(k => counts.get(k) || 0);
+      const labels = keys.map(k => year === null ? String(k) : monthName(k, "short"));
+      const fullLabels = keys.map(k => year === null ? String(k) : monthName(k, "long") + " " + year);
 
-        // Generate colors based on Y-axis values
-        var values = Object.values(result);
-        var colors = generateBlueGradient(values);
+      // The current year (or month) is still being filled: draw it lighter.
+      const ongoing = keys.map(k => year === null
+        ? k === now.getFullYear()
+        : year === now.getFullYear() && k === now.getMonth() + 1);
 
-        var ctx = document.getElementById("stats-history").getContext('2d');
-        var myChart = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: labels,
-            datasets: [{
-              label: 'Number of aggregated articles',
-              data: values,
-              borderWidth: 1,
-              backgroundColor: colors
-            }],
-          },
-          options: {
-            plugins: {
-              title: {
-                display: true,
-                text: 'Number of aggregated articles'
+      const total = values.reduce((a, b) => a + b, 0);
+      const summary = document.getElementById("history-summary");
+      if (total > 0) {
+        const peak = values.indexOf(Math.max(...values));
+        summary.textContent = year === null
+          ? `${numberFmt.format(total)} articles since ${keys[0]} · peak: ${fullLabels[peak]} (${numberFmt.format(values[peak])})`
+          : `${numberFmt.format(total)} articles in ${year} · peak: ${fullLabels[peak]} (${numberFmt.format(values[peak])})`;
+      } else {
+        summary.textContent = "No articles for this period.";
+      }
+
+      let colors = themeColors();
+      const barColors = () => ongoing.map(o => `rgba(${colors.bar}, ${o ? 0.45 : 1})`);
+
+      const chart = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Articles",
+            data: values,
+            backgroundColor: barColors(),
+            borderRadius: 3,
+            maxBarThickness: 48,
+          }],
+        },
+        plugins: [ChartDataLabels],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
+          plugins: {
+            legend: { display: false },
+            title: { display: false },
+            tooltip: {
+              displayColors: false,
+              callbacks: {
+                title: items => fullLabels[items[0].dataIndex] + (ongoing[items[0].dataIndex] ? " (so far)" : ""),
+                label: item => {
+                  const share = total ? (100 * item.parsed.y / total).toFixed(1) : 0;
+                  return `${numberFmt.format(item.parsed.y)} articles (${share}% of total)`;
+                },
+                footer: () => "Click to see details",
               },
-              // Data Labels Plugin Configuration
-              datalabels: {
-                display: true,
-                align: 'end', // Position above the bar
-                anchor: 'end', // Keeps it above the bar
-                color: '#000', // Black text color
-                font: {
-                  size: 10, // Font size for labels
-                  weight: 'bold',
-                },
-                formatter: function(value) {
-                  return value.toLocaleString(); // Format values with commas
-                },
-              }
             },
-            responsive: true,
-            onClick: function(evt, elements) {
-              const points = myChart.getElementsAtEventForMode(evt, 'nearest', { intersect: true }, true);
-              if (points.length) {
-                const firstPoint = points[0];
-                var label = myChart.data.labels[firstPoint.index];
-                var value = myChart.data.datasets[firstPoint.datasetIndex].data[firstPoint.index];
-
-                // Redirect based on the label (month or year)
-                if (months.includes(label)) {
-                  const the_month = months.indexOf(label) + 1;
-                  window.location = `${window.location}/${the_month}`;
-                } else {
-                  window.location = `${window.location}/${label}`;
-                }
-              }
-            }
+            datalabels: {
+              display: ctx => ctx.chart.data.labels.length <= MAX_LABELLED_BARS && ctx.dataset.data[ctx.dataIndex] > 0,
+              anchor: "end",
+              align: "end",
+              offset: 2,
+              color: () => colors.muted,
+              font: { size: 11 },
+              formatter: value => compactFmt.format(value),
+            },
           },
           scales: {
             x: {
-              display: true,
+              grid: { display: false },
+              ticks: { color: () => colors.text, autoSkip: true, maxRotation: 0 },
             },
             y: {
-              display: true,
+              type: "linear",
               beginAtZero: true,
+              grid: { color: () => colors.grid },
+              border: { display: false },
+              ticks: { color: () => colors.muted, callback: value => compactFmt.format(value) },
+            },
+          },
+          onHover: (evt, elements) => {
+            evt.native.target.style.cursor = elements.length ? "pointer" : "default";
+          },
+          onClick: (evt, elements) => {
+            if (elements.length && values[elements[0].index] > 0) {
+              window.location = `${basePath}/${keys[elements[0].index]}`;
             }
           },
-          plugins: [ChartDataLabels] // Ensure Data Labels Plugin is applied
-        });
-      }).catch((error) => {
-        console.error('Error:', error);
+        },
       });
-    }
+
+      // Logarithmic scale keeps the small early years readable next to the big ones.
+      document.querySelectorAll("input[name='history-scale']").forEach(input => {
+        input.addEventListener("change", () => {
+          const y = chart.options.scales.y;
+          y.type = input.value;
+          if (input.value === "logarithmic") {
+            y.min = 1;
+            // Only label powers of ten, the minor ticks are just noise.
+            y.ticks.callback = value => Number.isInteger(Math.log10(value)) ? compactFmt.format(value) : "";
+          } else {
+            delete y.min;
+            y.ticks.callback = value => compactFmt.format(value);
+          }
+          chart.update();
+        });
+      });
+
+      // Follow the light/dark theme switch.
+      new MutationObserver(() => {
+        colors = themeColors();
+        chart.data.datasets[0].backgroundColor = barColors();
+        chart.update();
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
+    }).catch((error) => {
+      console.error("Error:", error);
+    });
   });
 </script>
 {% endblock %}
