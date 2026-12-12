@@ -26,6 +26,7 @@ __license__ = "GPLv3"
 
 import re
 from datetime import datetime
+from urllib.parse import urlsplit
 
 from flask_login import UserMixin
 from sqlalchemy.orm import validates
@@ -37,6 +38,18 @@ from newspipe.models.bookmark import Bookmark
 from newspipe.models.category import Category
 from newspipe.models.feed import Feed
 from newspipe.models.right_mixin import RightMixin
+
+
+def _validate_http_url(value: str | None, label: str) -> str:
+    """Return the stripped value if it is empty or an http(s) URL with a host."""
+    cleaned = (value or "").strip()
+    if not cleaned:
+        return ""
+    parsed = urlsplit(cleaned)
+    assert (
+        parsed.scheme.lower() in ("http", "https") and parsed.netloc
+    ), f"Invalid {label} URL: it must start with http:// or https://."
+    return cleaned
 
 
 class User(db.Model, UserMixin, RightMixin):
@@ -147,6 +160,22 @@ class User(db.Model, UserMixin, RightMixin):
             linkedin_regex = rf"^[{allowed}](?:[{allowed}-]{{0,28}}[{allowed}])?$"
             assert re.match(linkedin_regex, value), "Invalid LinkedIn username."
         return value
+
+    @validates("webpage")
+    def validates_webpage(self, key: str, value: str | None) -> str:
+        return _validate_http_url(value, "webpage")
+
+    @validates("mastodon")
+    def validates_mastodon(self, key: str, value: str | None) -> str:
+        cleaned = (value or "").strip()
+        # Accept a Mastodon handle (@user@instance.tld) and turn it into a URL.
+        match = re.fullmatch(
+            r"@?([A-Za-z0-9_]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})", cleaned
+        )
+        if match:
+            cleaned = f"https://{match.group(2)}/@{match.group(1)}"
+        assert len(cleaned) <= 500, "Maximum length for Mastodon: 500"
+        return _validate_http_url(cleaned, "Mastodon")
 
     def check_password(self, password):
         """

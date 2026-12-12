@@ -39,13 +39,21 @@
                     {% if user.webpage %}
                         <li class="list-group-item text-truncate">
                             <i class="bi bi-globe text-primary me-2" aria-hidden="true"></i>
-                            <a href="{{ user.webpage | safe }}" rel="noopener noreferrer me" target="_blank" class="text-decoration-none">{{ user.webpage | safe }}</a>
+                            {% if user.webpage.lower().startswith(('http://', 'https://')) %}
+                                <a href="{{ user.webpage }}" rel="noopener noreferrer me" target="_blank" class="text-decoration-none">{{ user.webpage }}</a>
+                            {% else %}
+                                <span>{{ user.webpage }}</span>
+                            {% endif %}
                         </li>
                     {% endif %}
                     {% if user.mastodon %}
                         <li class="list-group-item text-truncate">
                             <i class="bi bi-mastodon text-primary me-2" aria-hidden="true"></i>
-                            <a href="{{ user.mastodon | safe }}" rel="noopener noreferrer me" target="_blank" class="text-decoration-none">{{ user.mastodon | safe }}</a>
+                            {% if user.mastodon.lower().startswith(('http://', 'https://')) %}
+                                <a href="{{ user.mastodon }}" rel="noopener noreferrer me" target="_blank" class="text-decoration-none">{{ user.mastodon }}</a>
+                            {% else %}
+                                <span>{{ user.mastodon }}</span>
+                            {% endif %}
                         </li>
                     {% endif %}
                     {% if user.github %}
@@ -57,7 +65,7 @@
                     {% if user.linkedin %}
                         <li class="list-group-item text-truncate">
                             <i class="bi bi-linkedin text-primary me-2" aria-hidden="true"></i>
-                            <a href="https://www.linkedin.com/in/{{ user.linkedin | safe }}" rel="noopener noreferrer me" target="_blank" class="text-decoration-none">https://www.linkedin.com/in/{{ user.linkedin }}</a>
+                            <a href="https://www.linkedin.com/in/{{ user.linkedin }}" rel="noopener noreferrer me" target="_blank" class="text-decoration-none">https://www.linkedin.com/in/{{ user.linkedin }}</a>
                         </li>
                     {% endif %}
                 </ul>
