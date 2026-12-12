@@ -1,6 +1,6 @@
 {
   "name": "newspipe",
-  "version": "12.4.0",
+  "version": "12.4.1",
   "license": "AGPL-3.0",
   "private": true,
   "packageManager": "npm@12",

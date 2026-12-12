@@ -1,6 +1,37 @@
 Newspipe Changelog
 ==================
 
+## 12.4.1 (2026-12-12)
+
+### New
+
+- [history] Toggle to split the history chart by category [d21d9900]
+
+### Improvements
+
+- Improved readability of the articles history chart. [681374bf]
+- Lighter queries for duplicates, inactive feeds and home. [b71b0bf4]
+
+### Security
+
+- Stored XSS via the webpage and Mastodon fields of the public profile.
+  profile_public.html rendered user.webpage and user.mastodon with the
+  "safe" filter, both in the href attribute and as link text, and neither
+  field was validated. Any user could store HTML/JavaScript (or a
+  javascript: URL) executed in the browser of every visitor of their
+  public profile, including anonymous ones. [f065f895]
+
+  - Remove "| safe" from the webpage, mastodon and linkedin links and only
+      emit an <a> for http:// or https:// values; anything else is shown as
+      escaped text. This also neutralizes values already stored in the
+      database.
+  - Validate webpage and mastodon in the User model: they must be empty or
+      an http(s) URL with a host. A Mastodon handle (@user@instance.tld) is
+      converted to https://instance.tld/@user.
+
+  Reported by Ugur Celik.
+
+
 ## 12.4.0 (2026-11-22)
 
 ### New
