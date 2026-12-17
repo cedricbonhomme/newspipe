@@ -87,33 +87,6 @@ class FeedController(AbstractController):
         found.sort(key=lambda item: item[0])
         return feed, [pair for _, pair in found]
 
-    def get_inactives(self, nb_days):
-        """
-        Return the feeds whose most recent article is older than nb_days,
-        with the time elapsed since then, most inactive first.
-        """
-        from .article import ArticleController
-
-        last_posts = dict(
-            ArticleController(self.user_id)
-            .read()
-            .with_entities(Article.feed_id, func.max(Article.date))
-            .order_by(None)
-            .group_by(Article.feed_id)
-            .all()
-        )
-        today = datetime.now()
-        inactives = []
-        for feed in self.read():
-            last_post = last_posts.get(feed.id)
-            if last_post is None:
-                continue
-            elapsed = today - last_post
-            if elapsed > timedelta(days=nb_days):
-                inactives.append((feed, elapsed))
-        inactives.sort(key=lambda tup: tup[1], reverse=True)
-        return inactives
-
     def get_subscription_history(self, year=None):
         """
         Count the feeds subscribed per year (or per month of the given year).

@@ -1,3 +1,10 @@
+{% macro age(days) -%}
+    {%- if days < 1 -%}{{ _('today') }}
+    {%- elif days < 60 -%}{{ ngettext('%(num)d day ago', '%(num)d days ago', days) }}
+    {%- elif days < 730 -%}{{ ngettext('%(num)d month ago', '%(num)d months ago', days // 30) }}
+    {%- else -%}{{ ngettext('%(num)d year ago', '%(num)d years ago', days // 365) }}
+    {%- endif -%}
+{%- endmacro %}
 {% if feeds %}
 {% set status_labels = {
     "active": _('Active'),
@@ -15,7 +22,7 @@
 <div class="card shadow-sm rounded-3">
     <div class="card-header bg-body-tertiary">
         <div class="row g-2 align-items-center">
-            <div class="col-lg-4 col-md-6">
+            <div class="col-12 col-md">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
                     <input type="search" id="feed-filter" class="form-control"
@@ -23,7 +30,7 @@
                            aria-label="{{ _('Filter by title or site') }}">
                 </div>
             </div>
-            <div class="col-lg-2 col-md-6">
+            <div class="col-6 col-md-auto">
                 <select id="feed-category" class="form-select form-select-sm" aria-label="{{ _('Category') }}">
                     <option value="">{{ _('All categories') }}</option>
                     <option value="0">{{ _('No category') }}</option>
@@ -32,7 +39,17 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-lg-6 d-flex justify-content-lg-end">
+            <div class="col-6 col-md-auto">
+                <select id="feed-inactive" class="form-select form-select-sm" aria-label="{{ _('Activity') }}">
+                    <option value="">{{ _('Any activity') }}</option>
+                    <option value="30">{{ _('No article for 1 month') }}</option>
+                    <option value="90">{{ _('No article for 3 months') }}</option>
+                    <option value="180">{{ _('No article for 6 months') }}</option>
+                    <option value="365">{{ _('No article for 1 year') }}</option>
+                    <option value="730">{{ _('No article for 2 years') }}</option>
+                </select>
+            </div>
+            <div class="col-12 col-xl-auto d-flex justify-content-xl-end">
                 <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="{{ _('Status') }}">
                     <input type="radio" class="btn-check" name="feed-status" id="status-all" value="" autocomplete="off" checked>
                     <label class="btn btn-outline-secondary" for="status-all">
@@ -66,8 +83,9 @@
                     <th scope="col" class="sortable ps-3" data-sort-key="title">{{ _('Feed') }}</th>
                     <th scope="col" class="sortable d-none d-md-table-cell" data-sort-key="category">{{ _('Category') }}</th>
                     <th scope="col" class="sortable text-end" data-sort-key="articles" data-sort-type="number">{{ _('Articles') }}</th>
-                    <th scope="col" class="sortable d-none d-lg-table-cell" data-sort-key="retrieved">{{ _('Last retrieval') }}</th>
-                    <th scope="col" class="sortable d-none d-lg-table-cell" data-sort-key="created">{{ _('Added') }}</th>
+                    <th scope="col" class="sortable d-none d-lg-table-cell" data-sort-key="lastArticle">{{ _('Last article') }}</th>
+                    <th scope="col" class="sortable d-none d-xxl-table-cell" data-sort-key="retrieved">{{ _('Last retrieval') }}</th>
+                    <th scope="col" class="sortable d-none d-xl-table-cell" data-sort-key="created">{{ _('Added') }}</th>
                     <th scope="col" class="sortable" data-sort-key="rank" data-sort-type="number">{{ _('Status') }}</th>
                     <th scope="col" class="text-end pe-3"><span class="visually-hidden">{{ _('Actions') }}</span></th>
                 </tr>
@@ -76,6 +94,7 @@
             {% for feed in feeds %}
                 {% set status = statuses[feed.id] %}
                 {% set category_name = categories.get(feed.category_id, '') if feed.category_id else '' %}
+                {% set last_article = last_article_date.get(feed.id) %}
                 {% set never_retrieved = not feed.last_retrieved or feed.last_retrieved.year <= 1970 %}
                 <tr class="{% if not feed.enabled %}feed-disabled{% endif %}"
                     data-status="{{ status }}"
@@ -85,6 +104,8 @@
                     data-category-id="{{ feed.category_id or 0 }}"
                     data-category="{{ category_name }}"
                     data-articles="{{ article_count.get(feed.id, 0) }}"
+                    data-last-article="{{ last_article.isoformat() if last_article else '' }}"
+                    data-inactive-days="{{ inactive_days.get(feed.id, '') }}"
                     data-retrieved="{{ '' if never_retrieved else feed.last_retrieved.isoformat() }}"
                     data-created="{{ feed.created_date.isoformat() if feed.created_date else '' }}">
                     <td class="ps-3 feed-title-cell">
@@ -125,14 +146,23 @@
                         {% endif %}
                         <span title="{{ _('Articles') }}">{{ article_count.get(feed.id, 0) | numberformat }}</span>
                     </td>
-                    <td class="d-none d-lg-table-cell text-nowrap small text-muted">
+                    <td class="d-none d-lg-table-cell text-nowrap small">
+                        {% if last_article %}
+                            {% set days = inactive_days[feed.id] %}
+                            <span class="{{ 'text-warning-emphasis' if days > 365 else 'text-muted' }}"
+                                  title="{{ last_article | datetime }}">{{ age(days) }}</span>
+                        {% else %}
+                            <span class="text-muted">{{ _('Never') }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="d-none d-xxl-table-cell text-nowrap small text-muted">
                         {% if never_retrieved %}
                             {{ _('Never') }}
                         {% else %}
                             <span title="{{ feed.last_retrieved | datetime }}">{{ feed.last_retrieved | datetimeformat(format="%Y-%m-%d %H:%M") }}</span>
                         {% endif %}
                     </td>
-                    <td class="d-none d-lg-table-cell text-nowrap small text-muted">
+                    <td class="d-none d-xl-table-cell text-nowrap small text-muted">
                         {% if feed.created_date %}
                             <span title="{{ feed.created_date | datetime }}">{{ feed.created_date | datetimeformat(format="%Y-%m-%d") }}</span>
                         {% endif %}
@@ -219,12 +249,13 @@
 </div>
 
 <style>
-#table-feeds thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); white-space: nowrap; }
+#table-feeds thead th { white-space: nowrap; }
 #table-feeds th.sortable { cursor: pointer; user-select: none; }
 #table-feeds th.sortable::after { content: "\F127"; font-family: "bootstrap-icons"; margin-left: .3em; opacity: .3; }
 #table-feeds th.sortable[aria-sort="ascending"]::after { content: "\F235"; opacity: 1; }
 #table-feeds th.sortable[aria-sort="descending"]::after { content: "\F229"; opacity: 1; }
-#table-feeds .feed-title-cell { max-width: 28rem; }
+/* The title column takes the remaining width and truncates long titles. */
+#table-feeds .feed-title-cell { width: 100%; max-width: 0; min-width: 14rem; }
 #table-feeds tr.feed-disabled .feed-title-cell img { filter: grayscale(1); opacity: .6; }
 #table-feeds tr.feed-disabled .feed-title-cell a.fw-semibold { color: var(--bs-secondary-color); }
 </style>
@@ -236,6 +267,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var rows = Array.from(tbody.querySelectorAll("tr"));
     var filterInput = document.getElementById("feed-filter");
     var categorySelect = document.getElementById("feed-category");
+    var inactiveSelect = document.getElementById("feed-inactive");
     var statusInputs = Array.from(document.querySelectorAll("input[name='feed-status']"));
     var filterCount = document.getElementById("feed-filter-count");
     var noMatch = document.getElementById("feed-no-match");
@@ -249,7 +281,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function syncUrl() {
         var params = new URLSearchParams(window.location.search);
-        var state = { q: filterInput.value.trim(), category: categorySelect.value, status: currentStatus() };
+        var state = {
+            q: filterInput.value.trim(),
+            category: categorySelect.value,
+            inactive: inactiveSelect.value,
+            status: currentStatus()
+        };
         Object.keys(state).forEach(function (key) {
             if (state[key]) { params.set(key, state[key]); } else { params.delete(key); }
         });
@@ -261,12 +298,16 @@ document.addEventListener("DOMContentLoaded", function () {
         var terms = filterInput.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
         var category = categorySelect.value;
         var status = currentStatus();
+        var inactive = inactiveSelect.value ? Number(inactiveSelect.value) : null;
         var shown = 0;
         rows.forEach(function (row) {
             var haystack = (row.dataset.title + " " + row.dataset.site).toLowerCase();
             var match = terms.every(function (term) { return haystack.includes(term); })
                 && (!category || row.dataset.categoryId === category)
-                && (!status || row.dataset.status === status);
+                && (!status || row.dataset.status === status)
+                // Feeds without any article count as inactive.
+                && (inactive === null || row.dataset.inactiveDays === ""
+                    || Number(row.dataset.inactiveDays) > inactive);
             row.hidden = !match;
             if (match) shown++;
         });
@@ -288,16 +329,29 @@ document.addEventListener("DOMContentLoaded", function () {
         && categorySelect.querySelector("option[value='" + CSS.escape(params.get("category")) + "']")) {
         categorySelect.value = params.get("category");
     }
+    var inactiveParam = params.get("inactive");
+    if (inactiveParam && /^\d+$/.test(inactiveParam)) {
+        if (!inactiveSelect.querySelector("option[value='" + inactiveParam + "']")) {
+            // Arbitrary number of days (e.g. from the former inactive feeds page).
+            var option = document.createElement("option");
+            option.value = inactiveParam;
+            option.textContent = "{{ _('No article for %(days)s days', days='__DAYS__') }}".replace("__DAYS__", inactiveParam);
+            inactiveSelect.appendChild(option);
+        }
+        inactiveSelect.value = inactiveParam;
+    }
     statusInputs.forEach(function (input) {
         if (input.value === (params.get("status") || "") && !input.disabled) { input.checked = true; }
     });
 
     filterInput.addEventListener("input", applyFilter);
     categorySelect.addEventListener("change", applyFilter);
+    inactiveSelect.addEventListener("change", applyFilter);
     statusInputs.forEach(function (input) { input.addEventListener("change", applyFilter); });
     document.getElementById("feed-reset-filters").addEventListener("click", function () {
         filterInput.value = "";
         categorySelect.value = "";
+        inactiveSelect.value = "";
         statusInputs[0].checked = true;
         applyFilter();
     });

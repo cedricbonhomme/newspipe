@@ -82,7 +82,7 @@
                 <a class="nav-link dropdown-toggle {% if request.blueprint in ['feeds', 'feed'] %}active{% endif %}" href="#" id="navFeeds" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-rss"></i>{{ _('Feeds') }}</a>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navFeeds">
                   <li><a class="dropdown-item" href="{{ url_for('feeds.feeds') }}">{{ _('Feeds') }}</a></li>
-                  <li><a class="dropdown-item" href="{{ url_for('feeds.inactives') }}">{{ _('Inactive') }}</a></li>
+                  <li><a class="dropdown-item" href="{{ url_for('feeds.feeds', inactive=365) }}">{{ _('Inactive') }}</a></li>
                   <li><a class="dropdown-item" href="{{ url_for('popular') }}">{{ _('Popular') }}</a></li>
                   <li><a class="dropdown-item" href="{{ url_for('articles.history') }}">{{ _('History') }}</a></li>
                   <li><hr class="dropdown-divider"></li>

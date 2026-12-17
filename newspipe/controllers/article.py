@@ -44,6 +44,16 @@ class ArticleController(AbstractController):
     def count_by_feed(self, **filters):
         return self._count_by(Article.feed_id, filters)
 
+    def last_date_by_feed(self):
+        """Date of the most recent article of each feed, keyed by feed id."""
+        return dict(
+            self.read()
+            .with_entities(Article.feed_id, func.max(Article.date))
+            .order_by(None)
+            .group_by(Article.feed_id)
+            .all()
+        )
+
     def count_by_user_id(self, **filters):
         return dict(
             db.session.query(Article.user_id, func.count(Article.id))

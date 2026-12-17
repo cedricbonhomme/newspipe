@@ -48,6 +48,11 @@ def feeds():
     }
     feeds = FeedController(current_user.id).read().order_by("title").all()
     statuses = {feed.id: feed_status(feed) for feed in feeds}
+    last_article_date = art_contr.last_date_by_feed()
+    now = datetime.now()
+    inactive_days = {
+        feed_id: (now - date).days for feed_id, date in last_article_date.items()
+    }
     status_count = {status: 0 for status in FEED_STATUSES}
     for status in statuses.values():
         status_count[status] += 1
@@ -56,6 +61,8 @@ def feeds():
         feeds=feeds,
         statuses=statuses,
         status_count=status_count,
+        last_article_date=last_article_date,
+        inactive_days=inactive_days,
         unread_article_count=art_contr.count_by_feed(readed=False),
         article_count=art_contr.count_by_feed(),
         categories=categories,
@@ -356,12 +363,9 @@ def process_form(feed_id=None):
 @feeds_bp.route("/inactives", methods=["GET"])
 @login_required
 def inactives():
-    """
-    List of inactive feeds.
-    """
-    nb_days = int(request.args.get("nb_days", 365))
-    inactives = FeedController(current_user.id).get_inactives(nb_days)
-    return render_template("inactives.html", inactives=inactives, nb_days=nb_days)
+    """Former inactive feeds page, now a filter of the feeds table."""
+    nb_days = request.args.get("nb_days", 365, type=int)
+    return redirect(url_for("feeds.feeds", inactive=nb_days), code=301)
 
 
 @feed_bp.route("/duplicates/<int:feed_id>", methods=["GET"])

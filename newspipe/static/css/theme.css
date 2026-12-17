@@ -406,6 +406,16 @@ a:hover {
   overflow: hidden;
   margin-top: 0.75rem;
 }
+/* Inside a card the card already provides the frame: no nested box, and let
+   wide tables scroll horizontally instead of being clipped. */
+.card > .table-responsive {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin-top: 0;
+  overflow-x: auto;
+}
 
 .table {
   --bs-table-bg: transparent;
