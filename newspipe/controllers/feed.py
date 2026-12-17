@@ -145,6 +145,20 @@ class FeedController(AbstractController):
         # extract() yields a Decimal on PostgreSQL; the chart expects integers.
         return Counter({int(key): count for key, count in rows}), before
 
+    def list_subscribed(self, year, month=None):
+        """Feeds subscribed during the given year (or month), oldest first."""
+        start = datetime(year, month or 1, 1)
+        if month is None or month == 12:
+            end = datetime(year + 1, 1, 1)
+        else:
+            end = datetime(year, month + 1, 1)
+        return (
+            super()
+            .read()
+            .filter(Feed.created_date >= start, Feed.created_date < end)
+            .order_by(Feed.created_date)
+        )
+
     def count_by_category(self, **filters):
         return self._count_by(Feed.category_id, filters)
 

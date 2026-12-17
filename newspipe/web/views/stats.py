@@ -1,8 +1,10 @@
 from collections import Counter
 
+from flask import abort
 from flask import Blueprint
 from flask import jsonify
 from flask import request
+from flask import url_for
 from flask_login import current_user
 from flask_login import login_required
 
@@ -56,6 +58,38 @@ def subscriptions(year=None):
     """
     counts, before = FeedController(current_user.id).get_subscription_history(year)
     return jsonify({"counts": counts, "before": before})
+
+
+@stats_bp.route("/subscriptions/feeds.json/<int:year>", methods=["GET"])
+@stats_bp.route("/subscriptions/feeds.json/<int:year>/<int:month>", methods=["GET"])
+@login_required
+def subscribed_feeds(year, month=None):
+    """
+    Returns the feeds subscribed during the given year (or month).
+    """
+    if month is not None and not 1 <= month <= 12:
+        abort(404)
+    categories = {
+        cat.id: cat.name for cat in CategoryController(current_user.id).read()
+    }
+    feeds = FeedController(current_user.id).list_subscribed(year, month)
+    return jsonify(
+        [
+            {
+                "id": feed.id,
+                "title": feed.title,
+                "url": url_for("feed.feed", feed_id=feed.id),
+                "site_link": feed.site_link,
+                "icon": (
+                    url_for("icon.icon", url=feed.icon_url) if feed.icon_url else None
+                ),
+                "category": categories.get(feed.category_id),
+                "created_date": feed.created_date.isoformat(),
+                "enabled": feed.enabled,
+            }
+            for feed in feeds
+        ]
+    )
 
 
 @stats_bp.route("/categories.json", methods=["GET"])
