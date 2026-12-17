@@ -8,6 +8,7 @@ from flask_login import login_required
 
 from newspipe.controllers import ArticleController
 from newspipe.controllers import CategoryController
+from newspipe.controllers import FeedController
 
 stats_bp = Blueprint("stats", __name__, url_prefix="/stats")
 
@@ -43,6 +44,18 @@ def history(year=None, month=None):
         )
     cntr, _ = ArticleController(current_user.id).get_history(year, month)
     return jsonify(cntr)
+
+
+@stats_bp.route("/subscriptions.json", methods=["GET"])
+@stats_bp.route("/subscriptions.json/<int:year>", methods=["GET"])
+@login_required
+def subscriptions(year=None):
+    """
+    Returns the number of feeds subscribed per year (or per month of the given
+    year), and how many were subscribed before that year.
+    """
+    counts, before = FeedController(current_user.id).get_subscription_history(year)
+    return jsonify({"counts": counts, "before": before})
 
 
 @stats_bp.route("/categories.json", methods=["GET"])

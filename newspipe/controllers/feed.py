@@ -1,9 +1,11 @@
 import itertools
 import logging
+from collections import Counter
 from collections import defaultdict
 from datetime import datetime
 from datetime import timedelta
 
+import sqlalchemy
 from sqlalchemy import desc
 from sqlalchemy import func
 
@@ -111,6 +113,37 @@ class FeedController(AbstractController):
                 inactives.append((feed, elapsed))
         inactives.sort(key=lambda tup: tup[1], reverse=True)
         return inactives
+
+    def get_subscription_history(self, year=None):
+        """
+        Count the feeds subscribed per year (or per month of the given year).
+
+        Returns ``(counter, before)``: ``counter`` maps each year (or month)
+        to the number of feeds created in it, and ``before`` is the number of
+        feeds created before the given year (always 0 without a year), the
+        baseline of the cumulative curve.  Feeds that were deleted are gone
+        from the table, so the history only reflects current subscriptions.
+        """
+        counted = super().read().filter(Feed.created_date.isnot(None))
+        before = 0
+        if year is not None:
+            start, end = datetime(year, 1, 1), datetime(year + 1, 1, 1)
+            before = counted.filter(Feed.created_date < start).order_by(None).count()
+            counted = counted.filter(
+                Feed.created_date >= start, Feed.created_date < end
+            )
+            bucket = sqlalchemy.extract("month", Feed.created_date)
+        else:
+            bucket = sqlalchemy.extract("year", Feed.created_date)
+
+        rows = (
+            counted.with_entities(bucket.label("bucket"), func.count(Feed.id))
+            .order_by(None)
+            .group_by("bucket")
+            .all()
+        )
+        # extract() yields a Decimal on PostgreSQL; the chart expects integers.
+        return Counter({int(key): count for key, count in rows}), before
 
     def count_by_category(self, **filters):
         return self._count_by(Feed.category_id, filters)

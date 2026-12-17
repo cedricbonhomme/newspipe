@@ -7,6 +7,8 @@
   .history-pagination { white-space: nowrap; }
   .history-chart { position: relative; height: 420px; }
   .history-chart canvas { cursor: pointer; }
+  .history-chart.subscriptions-chart { height: 320px; }
+  .history-chart.subscriptions-chart canvas { cursor: default; }
 </style>
 {% endblock %}
 {% block content %}
@@ -48,6 +50,23 @@
           <div class="spinner-border" role="status"><span class="visually-hidden">{{ _('Loading…') }}</span></div>
         </div>
         <canvas id="stats-history"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-4">
+    <div class="col">
+      <h4>{{ _('Feed subscriptions') }}</h4>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <small id="subscriptions-summary" class="text-muted"></small>
+        <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('Mode') }}">
+          <input type="radio" class="btn-check" name="subscriptions-mode" id="subscriptions-new" value="new" autocomplete="off" checked>
+          <label class="btn btn-outline-secondary" for="subscriptions-new">{{ _('New') }}</label>
+          <input type="radio" class="btn-check" name="subscriptions-mode" id="subscriptions-cumulative" value="cumulative" autocomplete="off">
+          <label class="btn btn-outline-secondary" for="subscriptions-cumulative">{{ _('Cumulative') }}</label>
+        </div>
+      </div>
+      <div class="history-chart subscriptions-chart">
+        <canvas id="stats-subscriptions"></canvas>
       </div>
     </div>
   </div>
@@ -415,6 +434,158 @@
       });
     });
 
+    // Feed subscriptions, from Feed.created_date. Same period as the chart
+    // above; the cumulative curve starts from the feeds subscribed before it.
+    const subsCanvas = document.getElementById("stats-subscriptions");
+    let subsChart = null;
+    let subs = null;  // { keys, labels, fullLabels, ongoing, future, values, cumulative, before, total }
+    let subsMode = "new";
+
+    function prepareSubscriptions(result) {
+      const counts = new Map(Object.entries(result.counts).map(([k, v]) => [parseInt(k, 10), v]));
+      let keys;
+      if (year !== null) {
+        keys = Array.from({ length: 12 }, (_, i) => i + 1);
+      } else {
+        // Run up to the current year, so the cumulative curve reaches today.
+        const known = [...counts.keys()];
+        const first = known.length ? Math.min(...known) : now.getFullYear();
+        const last = Math.max(now.getFullYear(), ...known);
+        keys = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+      }
+      // Months still to come in the current year have no value at all.
+      const future = keys.map(k => year !== null
+        && (year > now.getFullYear() || (year === now.getFullYear() && k > now.getMonth() + 1)));
+      const values = keys.map((k, i) => future[i] ? null : counts.get(k) || 0);
+      let running = result.before;
+      const cumulative = values.map(v => v === null ? null : (running += v));
+      return {
+        keys: keys,
+        values: values,
+        cumulative: cumulative,
+        before: result.before,
+        total: values.reduce((a, b) => a + (b || 0), 0),
+        labels: keys.map(k => year === null ? String(k) : monthName(k, "short")),
+        fullLabels: keys.map(k => year === null ? String(k) : monthName(k, "long") + " " + year),
+        ongoing: keys.map(k => year === null
+          ? k === now.getFullYear()
+          : year === now.getFullYear() && k === now.getMonth() + 1),
+        future: future,
+      };
+    }
+
+    function updateSubscriptionsSummary() {
+      const summary = document.getElementById("subscriptions-summary");
+      const scope = year === null ? "" : ` in ${year}`;
+      const current = subs.cumulative.filter(v => v !== null).pop() || 0;
+      const feeds = n => `${numberFmt.format(n)} feed${n === 1 ? "" : "s"}`;
+      summary.textContent = `${feeds(subs.total)} subscribed${scope} · ${feeds(current)} `
+        + (year === null || year >= now.getFullYear() ? "today" : `at the end of ${year}`);
+    }
+
+    function subscriptionsDataset() {
+      if (subsMode === "cumulative") {
+        return {
+          type: "line",
+          label: "Subscribed feeds",
+          data: subs.cumulative,
+          borderColor: `rgb(${colors.bar})`,
+          backgroundColor: `rgba(${colors.bar}, 0.15)`,
+          fill: true,
+          tension: 0.25,
+          pointRadius: subs.keys.length > 30 ? 0 : 3,
+          pointHoverRadius: 5,
+          pointBackgroundColor: `rgb(${colors.bar})`,
+        };
+      }
+      return {
+        type: "bar",
+        label: "New subscriptions",
+        data: subs.values,
+        backgroundColor: subs.ongoing.map(o => `rgba(${colors.bar}, ${o ? 0.45 : 1})`),
+        borderRadius: 3,
+        maxBarThickness: 48,
+      };
+    }
+
+    function renderSubscriptions() {
+      if (!subsChart) {
+        return;
+      }
+      subsChart.data.datasets = [subscriptionsDataset()];
+      subsChart.update();
+    }
+
+    function createSubscriptionsChart() {
+      subsChart = new Chart(subsCanvas.getContext("2d"), {
+        type: "bar",
+        data: { labels: subs.labels, datasets: [] },
+        plugins: [ChartDataLabels],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: items => subs.fullLabels[items[0].dataIndex]
+                  + (subs.ongoing[items[0].dataIndex] ? " (so far)" : ""),
+                label: item => {
+                  const i = item.dataIndex;
+                  const n = subs.values[i];
+                  const added = `${numberFmt.format(n)} new subscription${n === 1 ? "" : "s"}`;
+                  return subsMode === "cumulative"
+                    ? [`${numberFmt.format(subs.cumulative[i])} feeds`, added]
+                    : added;
+                },
+              },
+            },
+            datalabels: {
+              display: ctx => subsMode === "new"
+                && ctx.chart.data.labels.length <= MAX_LABELLED_BARS
+                && ctx.dataset.data[ctx.dataIndex] > 0,
+              anchor: "end",
+              align: "end",
+              offset: 2,
+              color: () => colors.muted,
+              font: { size: 11 },
+              formatter: value => compactFmt.format(value),
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: () => colors.text, autoSkip: true, maxRotation: 0 },
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: () => colors.grid },
+              border: { display: false },
+              ticks: { color: () => colors.muted, precision: 0, callback: value => compactFmt.format(value) },
+            },
+          },
+        },
+      });
+      renderSubscriptions();
+    }
+
+    document.querySelectorAll("input[name='subscriptions-mode']").forEach(input => {
+      input.addEventListener("change", () => {
+        subsMode = input.value;
+        renderSubscriptions();
+      });
+    });
+
+    fetch("/stats/subscriptions.json" + period)
+    .then(response => response.json())
+    .then(result => {
+      subs = prepareSubscriptions(result);
+      updateSubscriptionsSummary();
+      createSubscriptionsChart();
+    }).catch(error => console.error("Error:", error));
+
     fetch("/stats/history.json" + period)
     .then(response => response.json())
     .then(result => {
@@ -430,6 +601,7 @@
       new MutationObserver(() => {
         colors = theme();
         render();
+        renderSubscriptions();
       }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
     }).catch((error) => {
       console.error("Error:", error);
