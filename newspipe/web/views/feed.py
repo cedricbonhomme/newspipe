@@ -46,13 +46,30 @@ def feeds():
         category.id: category.name
         for category in CategoryController(current_user.id).read()
     }
+    feeds = FeedController(current_user.id).read().order_by("title").all()
+    statuses = {feed.id: feed_status(feed) for feed in feeds}
+    status_count = {status: 0 for status in FEED_STATUSES}
+    for status in statuses.values():
+        status_count[status] += 1
     return render_template(
         "feeds.html",
-        feeds=FeedController(current_user.id).read().order_by("title"),
+        feeds=feeds,
+        statuses=statuses,
+        status_count=status_count,
         unread_article_count=art_contr.count_by_feed(readed=False),
         article_count=art_contr.count_by_feed(),
         categories=categories,
     )
+
+
+FEED_STATUSES = ("active", "errors", "disabled", "auto_disabled")
+
+
+def feed_status(feed):
+    """Classify a feed for the feeds table: one of FEED_STATUSES."""
+    if not feed.enabled:
+        return "auto_disabled" if feed.auto_disabled else "disabled"
+    return "errors" if feed.error_count else "active"
 
 
 def feed_view(feed_id=None, user_id=None):
@@ -148,7 +165,11 @@ def delete(feed_id=None):
 def reset_errors(feed_id):
     feed_contr = FeedController(current_user.id)
     feed = feed_contr.get(id=feed_id)
-    feed_contr.update({"id": feed_id}, {"error_count": 0, "last_error": ""})
+    attrs = {"error_count": 0, "last_error": ""}
+    if feed.auto_disabled:
+        # The feed was disabled by the crawler, not by the user: reactivate it.
+        attrs.update(enabled=True, auto_disabled=False)
+    feed_contr.update({"id": feed_id}, attrs)
     flash(
         gettext("Feed %(feed_title)r successfully updated.", feed_title=feed.title),
         "success",

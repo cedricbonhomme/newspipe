@@ -1,13 +1,22 @@
 {% extends "layout.html" %}
 {% block content %}
 <div class="container my-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3">
-            {{ _('You are subscribed to %(feed_count)d feeds.', feed_count=feeds.count()) }}
-        </h1>
-        <a href="{{ url_for('feed.form') }}" class="btn btn-primary">
-            <i class="bi bi-plus-lg"></i> {{ _('Add a feed') }}
-        </a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-0"><i class="bi bi-rss me-2"></i>{{ _('Feeds') }}</h1>
+            <small class="text-muted">{{ _('You are subscribed to %(feed_count)d feeds.', feed_count=feeds|length) }}</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('feeds.inactives') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-bell-slash me-1"></i>{{ _('Inactive feeds') }}
+            </a>
+            <a href="{{ url_for('feeds.export') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-download me-1"></i>{{ _('Export OPML') }}
+            </a>
+            <a href="{{ url_for('feed.form') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>{{ _('Add a feed') }}
+            </a>
+        </div>
     </div>
     {% include "feed_list.html" %}
 </div>
