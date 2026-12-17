@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  Newspipe\n"
 "Report-Msgid-Bugs-To: cedric@cedricbonhomme.org\n"
-"POT-Creation-Date: 2026-10-20 15:24+0200\n"
+"POT-Creation-Date: 2026-12-17 22:14+0100\n"
 "PO-Revision-Date: 2025-09-13 18:08+0200\n"
 "Last-Translator: Cédric Bonhomme <cedric@cedricbonhomme.org>\n"
 "Language: fr\n"
@@ -16,22 +16,26 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
-#: newspipe/templates/about.html:12
+#: newspipe/templates/about.html:13
 msgid "Because RSS still rocks."
 msgstr "Parce que le RSS, ça déchire toujours."
 
-#: newspipe/templates/about.html:20 newspipe/templates/layout.html:147
-#: newspipe/templates/layout.html:154
+#: newspipe/templates/about.html:21 newspipe/templates/layout.html:163
+#: newspipe/templates/layout.html:174
 msgid "About"
 msgstr "À propos"
 
-#: newspipe/templates/about.html:21
-msgid "Newspipe is a self-hosted, multi-user web news aggregator and RSS/Atom feed reader."
-msgstr "Newspipe est un agrégateur de nouvelles web auto-hébergé et multi-utilisateur, ainsi qu'un lecteur de flux RSS/Atom."
+#: newspipe/templates/about.html:22 newspipe/templates/landing.html:13
+msgid ""
+"Newspipe is a self-hosted, multi-user web news aggregator and RSS/Atom "
+"feed reader."
+msgstr ""
+"Newspipe est un agrégateur de nouvelles web auto-hébergé et multi-"
+"utilisateur, ainsi qu'un lecteur de flux RSS/Atom."
 
-#: newspipe/templates/about.html:23
+#: newspipe/templates/about.html:24
 #, python-format
 msgid ""
 "This software is released under the AGPLv3 license. You are welcome to "
@@ -43,27 +47,27 @@ msgstr ""
 "ou redistribuer le %(source_start)scode source%(source_end)s conformément"
 " à la licence %(license_start)sAffero GPL%(license_end)s."
 
-#: newspipe/templates/about.html:26
+#: newspipe/templates/about.html:27
 msgid "Found a bug? Report it"
 msgstr "Vous avez trouvé un bug ? Signalez-le"
 
-#: newspipe/templates/about.html:27
+#: newspipe/templates/about.html:28
 msgid "here"
 msgstr "ici"
 
-#: newspipe/templates/about.html:30
+#: newspipe/templates/about.html:31 newspipe/templates/landing.html:52
 msgid "More information"
 msgstr "Plus d'informations"
 
-#: newspipe/templates/about.html:40
+#: newspipe/templates/about.html:41
 msgid "Help"
 msgstr "Aide"
 
-#: newspipe/templates/about.html:42
+#: newspipe/templates/about.html:43
 msgid "Contact"
 msgstr "Contact"
 
-#: newspipe/templates/about.html:47
+#: newspipe/templates/about.html:48
 msgid ""
 "You can subscribe to new feeds with a bookmarklet. Drag the following "
 "button to your browser bookmarks:"
@@ -71,7 +75,7 @@ msgstr ""
 "Vous pouvez vous abonner à de nouveaux flux grâce à un 'bookmarklet'. "
 "Faites glisser le bouton suivant vers les favoris de votre navigateur :"
 
-#: newspipe/templates/about.html:50
+#: newspipe/templates/about.html:51
 #, python-format
 msgid ""
 "<a class=\"btn btn-primary\" href=\"%(bookmarklet)s\" "
@@ -184,18 +188,18 @@ msgstr "Partager sur"
 msgid "Delete this note"
 msgstr "Supprimer cette note"
 
-#: newspipe/templates/bookmarks.html:7 newspipe/templates/layout.html:105
-#: newspipe/templates/layout.html:107 newspipe/web/views/bookmark.py:61
+#: newspipe/templates/bookmarks.html:7 newspipe/templates/layout.html:121
+#: newspipe/templates/layout.html:123 newspipe/web/views/bookmark.py:63
 msgid "Bookmarks"
 msgstr "Marque-pages"
 
-#: newspipe/templates/bookmarks.html:7 newspipe/templates/layout.html:152
-#: newspipe/web/views/bookmark.py:92
+#: newspipe/templates/bookmarks.html:7 newspipe/templates/layout.html:169
+#: newspipe/web/views/bookmark.py:94
 msgid "Recent bookmarks"
 msgstr "Marque-pages récents"
 
 #: newspipe/templates/bookmarks.html:10 newspipe/templates/bookmarks.html:130
-#: newspipe/templates/layout.html:108 newspipe/web/views/bookmark.py:128
+#: newspipe/templates/layout.html:124 newspipe/web/views/bookmark.py:130
 msgid "Add a bookmark"
 msgstr "Ajouter un marque-page"
 
@@ -203,7 +207,7 @@ msgstr "Ajouter un marque-page"
 msgid "Bookmark filters"
 msgstr "Filtres des marque-pages"
 
-#: newspipe/templates/bookmarks.html:19
+#: newspipe/templates/bookmarks.html:19 newspipe/templates/feed_list.html:56
 #: newspipe/templates/feed_list_per_categories.html:6
 #: newspipe/templates/home.html:256 newspipe/templates/popular.html:11
 #: newspipe/templates/user_stream.html:9
@@ -233,7 +237,7 @@ msgstr "Rechercher dans les marque-pages..."
 msgid "Search bookmarks"
 msgstr "Rechercher dans les marque-pages"
 
-#: newspipe/templates/bookmarks.html:35 newspipe/templates/layout.html:114
+#: newspipe/templates/bookmarks.html:35 newspipe/templates/layout.html:130
 msgid "Search"
 msgstr "Rechercher"
 
@@ -253,7 +257,7 @@ msgstr "Modifier"
 msgid "You are going to delete this bookmark."
 msgstr "Vous êtes sur le point de supprimer ce marque-page."
 
-#: newspipe/templates/bookmarks.html:111 newspipe/templates/feed_list.html:116
+#: newspipe/templates/bookmarks.html:111 newspipe/templates/feed_list.html:243
 #: newspipe/templates/notes.html:41
 msgid "Delete"
 msgstr "Supprimer"
@@ -283,7 +287,8 @@ msgstr ""
 "Vous avez %(categories)d catégories &middot; "
 "%(start_link)sAjouter%(end_link)s une catégorie"
 
-#: newspipe/templates/categories.html:10 newspipe/templates/home.html:163
+#: newspipe/templates/categories.html:10 newspipe/templates/feed_list.html:36
+#: newspipe/templates/home.html:163
 msgid "No category"
 msgstr "Aucune catégorie"
 
@@ -291,18 +296,20 @@ msgstr "Aucune catégorie"
 msgid "Name"
 msgstr "Nom"
 
-#: newspipe/templates/categories.html:20 newspipe/templates/layout.html:65
-#: newspipe/templates/layout.html:67 newspipe/templates/profile_public.html:70
+#: newspipe/templates/categories.html:20 newspipe/templates/feeds.html:6
+#: newspipe/templates/layout.html:82 newspipe/templates/layout.html:84
+#: newspipe/templates/profile_public.html:78
 msgid "Feeds"
 msgstr "Flux"
 
 #: newspipe/templates/categories.html:21 newspipe/templates/feed.html:49
-#: newspipe/templates/feed.html:131 newspipe/templates/feed_list.html:24
+#: newspipe/templates/feed.html:131 newspipe/templates/feed_list.html:85
+#: newspipe/templates/feed_list.html:147
 msgid "Articles"
 msgstr "Articles"
 
 #: newspipe/templates/admin/dashboard.html:23
-#: newspipe/templates/categories.html:22 newspipe/templates/feed_list.html:26
+#: newspipe/templates/categories.html:22 newspipe/templates/feed_list.html:90
 msgid "Actions"
 msgstr "Actions"
 
@@ -324,7 +331,7 @@ msgid "Loading..."
 msgstr "Chargement..."
 
 #: newspipe/templates/category_public.html:10 newspipe/templates/feed.html:54
-#: newspipe/templates/feed_list.html:23
+#: newspipe/templates/feed_list.html:34 newspipe/templates/feed_list.html:84
 msgid "Category"
 msgstr "Catégorie"
 
@@ -439,7 +446,7 @@ msgstr ""
 msgid "Add filter"
 msgstr "Ajouter un filtre"
 
-#: newspipe/templates/feed.html:17 newspipe/templates/feed_list.html:80
+#: newspipe/templates/feed.html:17 newspipe/templates/feed_list.html:195
 #: newspipe/templates/home.html:139 newspipe/templates/home.html:186
 #: newspipe/templates/home.html:233
 msgid "Edit this feed"
@@ -449,11 +456,11 @@ msgstr "Modifier ce flux"
 msgid "You are going to delete this feed."
 msgstr "Vous êtes sur le point de supprimer ce flux."
 
-#: newspipe/templates/feed.html:23 newspipe/templates/feed_list.html:91
+#: newspipe/templates/feed.html:23 newspipe/templates/feed_list.html:207
 msgid "Delete this feed"
 msgstr "Supprimer ce flux"
 
-#: newspipe/templates/feed.html:60
+#: newspipe/templates/feed.html:60 newspipe/templates/feed_list.html:121
 msgid "Private feed"
 msgstr "Flux privé"
 
@@ -477,7 +484,8 @@ msgstr "Dernier téléchargement :"
 msgid "This feed has too many consecutive errors and won't be retrieved anymore."
 msgstr "Ce flux a trop d'erreurs consécutives et ne sera plus récupéré."
 
-#: newspipe/templates/feed.html:93
+#: newspipe/templates/feed.html:93 newspipe/templates/feed_list.html:188
+#: newspipe/templates/feed_list.html:189
 msgid "Reset the error count and reactivate the feed"
 msgstr "Réinitialiser le compteur d'erreurs et réactiver le flux"
 
@@ -521,15 +529,197 @@ msgstr "Article"
 msgid "Date"
 msgstr "Date"
 
-#: newspipe/templates/feed_list.html:7 newspipe/templates/feed_list.html:8
+#: newspipe/templates/feed_list.html:2
+msgid "today"
+msgstr "aujourd'hui"
+
+#: newspipe/templates/feed_list.html:3
+#, python-format
+msgid "%(num)d day ago"
+msgid_plural "%(num)d days ago"
+msgstr[0] "il y a %(num)d jour"
+msgstr[1] "il y a %(num)d jours"
+
+#: newspipe/templates/feed_list.html:4
+#, python-format
+msgid "%(num)d month ago"
+msgid_plural "%(num)d months ago"
+msgstr[0] "il y a %(num)d mois"
+msgstr[1] "il y a %(num)d mois"
+
+#: newspipe/templates/feed_list.html:5
+#, python-format
+msgid "%(num)d year ago"
+msgid_plural "%(num)d years ago"
+msgstr[0] "il y a %(num)d an"
+msgstr[1] "il y a %(num)d ans"
+
+#: newspipe/templates/feed_list.html:10
+msgid "Active"
+msgstr "Actif"
+
+#: newspipe/templates/feed_list.html:11
+msgid "With errors"
+msgstr "En erreur"
+
+#: newspipe/templates/feed_list.html:12
+msgid "Disabled"
+msgstr "Désactivé"
+
+#: newspipe/templates/feed_list.html:13
+msgid "Auto-disabled"
+msgstr "Désactivé automatiquement"
+
+#: newspipe/templates/feed_list.html:29 newspipe/templates/feed_list.html:30
 msgid "Filter by title or site"
 msgstr "Filtrer par titre ou site"
 
-#: newspipe/templates/feed_list.html:20
+#: newspipe/templates/feed_list.html:35
+msgid "All categories"
+msgstr "Toutes les catégories"
+
+#: newspipe/templates/feed_list.html:43
+msgid "Activity"
+msgstr "Activité"
+
+#: newspipe/templates/feed_list.html:44
+msgid "Any activity"
+msgstr "Toute activité"
+
+#: newspipe/templates/feed_list.html:45
+msgid "No article for 1 month"
+msgstr "Aucun article depuis 1 mois"
+
+#: newspipe/templates/feed_list.html:46
+msgid "No article for 3 months"
+msgstr "Aucun article depuis 3 mois"
+
+#: newspipe/templates/feed_list.html:47
+msgid "No article for 6 months"
+msgstr "Aucun article depuis 6 mois"
+
+#: newspipe/templates/feed_list.html:48
+msgid "No article for 1 year"
+msgstr "Aucun article depuis 1 an"
+
+#: newspipe/templates/feed_list.html:49
+msgid "No article for 2 years"
+msgstr "Aucun article depuis 2 ans"
+
+#: newspipe/templates/feed_list.html:53 newspipe/templates/feed_list.html:89
 msgid "Status"
 msgstr "Statut"
 
-#: newspipe/templates/feed_list.html:21
+#: newspipe/templates/feed_list.html:70
+#, python-format
+msgid ""
+"These feeds were disabled automatically after %(max_error)d consecutive "
+"errors. Newspipe retries them every %(days)d days and reactivates them as"
+" soon as they work again. You can also reactivate them now."
+msgstr ""
+"Ces flux ont été désactivés automatiquement après %(max_error)d erreurs "
+"consécutives. Newspipe réessaie de les récupérer tous les %(days)d jours "
+"et les réactive dès qu'ils fonctionnent à nouveau. Vous pouvez aussi les "
+"réactiver dès maintenant."
+
+#: newspipe/templates/feed_list.html:76
+msgid ""
+"These feeds were disabled by you and are not retrieved anymore. Edit a "
+"feed to enable it again."
+msgstr ""
+"Vous avez désactivé ces flux, ils ne sont plus récupérés. Modifiez un "
+"flux pour le réactiver."
+
+#: newspipe/templates/feed_list.html:83
+#: newspipe/templates/feed_list_per_categories.html:24
+#: newspipe/templates/home.html:299
+msgid "Feed"
+msgstr "Flux"
+
+#: newspipe/templates/feed_list.html:86
+msgid "Last article"
+msgstr "Dernier article"
+
+#: newspipe/templates/feed_list.html:87
+msgid "Last retrieval"
+msgstr "Dernière récupération"
+
+#: newspipe/templates/feed_list.html:88
+msgid "Added"
+msgstr "Ajouté"
+
+#: newspipe/templates/feed_list.html:145
+msgid "Unread articles"
+msgstr "Articles non lus"
+
+#: newspipe/templates/feed_list.html:155 newspipe/templates/feed_list.html:160
+msgid "Never"
+msgstr "Jamais"
+
+#: newspipe/templates/feed_list.html:176
+#, python-format
+msgid "%(num)d error"
+msgid_plural "%(num)d errors"
+msgstr[0] "%(num)d erreur"
+msgstr[1] "%(num)d erreurs"
+
+#: newspipe/templates/feed_list.html:199
+msgid "Duplicate articles"
+msgstr "Articles en double"
+
+#: newspipe/templates/feed_list.html:219
+msgid "No feed matches the current filters."
+msgstr "Aucun flux ne correspond aux filtres actuels."
+
+#: newspipe/templates/feed_list.html:220
+msgid "Reset filters"
+msgstr "Réinitialiser les filtres"
+
+#: newspipe/templates/feed_list.html:232
+msgid "Confirm deletion"
+msgstr "Confirmer la suppression"
+
+#: newspipe/templates/feed_list.html:233 newspipe/templates/history.html:73
+msgid "Close"
+msgstr "Fermer"
+
+#: newspipe/templates/feed_list.html:236
+msgid "You are going to delete the feed:"
+msgstr "Vous êtes sur le point de supprimer le flux :"
+
+#: newspipe/templates/feed_list.html:239
+msgid "Cancel"
+msgstr "Annuler"
+
+#: newspipe/templates/feed_list.html:274
+#, python-format
+msgid "%(shown)s of %(total)s feeds"
+msgstr "%(shown)s flux sur %(total)s"
+
+#: newspipe/templates/feed_list.html:275
+#, python-format
+msgid "%(total)s feeds"
+msgstr "%(total)s flux"
+
+#: newspipe/templates/feed_list.html:338
+#, python-format
+msgid "No article for %(days)s days"
+msgstr "Aucun article depuis %(days)s jours"
+
+#: newspipe/templates/feed_list.html:402
+msgid "You have no feeds yet. Start by adding one!"
+msgstr "Vous n'avez pas encore de flux. Commencez par en ajouter un !"
+
+#: newspipe/templates/feed_list.html:404 newspipe/templates/feeds.html:14
+#: newspipe/templates/layout.html:88 newspipe/web/views/feed.py:255
+msgid "Add a feed"
+msgstr "Ajouter un flux"
+
+#: newspipe/templates/feed_list_per_categories.html:11
+#: newspipe/templates/user_stream.html:14
+msgid "Filter"
+msgstr "Filtrer"
+
 #: newspipe/templates/feed_list_per_categories.html:22
 #: newspipe/templates/feed_list_simple.html:7
 #: newspipe/templates/user_stream.html:34 newspipe/web/forms.py:316
@@ -537,88 +727,71 @@ msgstr "Statut"
 msgid "Title"
 msgstr "Titre"
 
-#: newspipe/templates/feed_list.html:22
 #: newspipe/templates/feed_list_per_categories.html:23
 #: newspipe/templates/feed_list_simple.html:8
 msgid "Site"
 msgstr "Site"
 
-#: newspipe/templates/feed_list.html:25
-msgid "Created"
-msgstr "Création"
-
-#: newspipe/templates/feed_list.html:41
-msgid "Feed enabled"
-msgstr "Flux activé"
-
-#: newspipe/templates/feed_list.html:43
-msgid "Feed disabled"
-msgstr "Flux désactivé"
-
-#: newspipe/templates/feed_list.html:47 newspipe/templates/feed_list.html:48
-msgid "Feed encountered too many errors."
-msgstr "Le flux a rencontré trop d'erreurs."
-
-#: newspipe/templates/feed_list.html:83
-msgid "Duplicate articles"
-msgstr "Articles en double"
-
-#: newspipe/templates/feed_list.html:105
-msgid "Confirm deletion"
-msgstr "Confirmer la suppression"
-
-#: newspipe/templates/feed_list.html:106
-msgid "Close"
-msgstr "Fermer"
-
-#: newspipe/templates/feed_list.html:109
-msgid "You are going to delete the feed:"
-msgstr "Vous êtes sur le point de supprimer le flux :"
-
-#: newspipe/templates/feed_list.html:112
-msgid "Cancel"
-msgstr "Annuler"
-
-#: newspipe/templates/feed_list.html:138
-#, python-format
-msgid "%(shown)s of %(total)s feeds"
-msgstr "%(shown)s flux sur %(total)s"
-
-#: newspipe/templates/feed_list.html:214
-msgid "You have no feeds yet. Start by adding one!"
-msgstr "Vous n'avez pas encore de flux. Commencez par en ajouter un !"
-
-#: newspipe/templates/feed_list.html:216 newspipe/templates/feeds.html:9
-#: newspipe/templates/layout.html:72 newspipe/web/views/feed.py:223
-msgid "Add a feed"
-msgstr "Ajouter un flux"
-
-#: newspipe/templates/feed_list_per_categories.html:11
-#: newspipe/templates/inactives.html:24 newspipe/templates/user_stream.html:14
-msgid "Filter"
-msgstr "Filtrer"
-
-#: newspipe/templates/feed_list_per_categories.html:24
-#: newspipe/templates/home.html:299
-msgid "Feed"
-msgstr "Flux"
-
-#: newspipe/templates/feeds.html:6
+#: newspipe/templates/feeds.html:7
 #, python-format
 msgid "You are subscribed to %(feed_count)d feeds."
 msgstr "Vous êtes abonné à %(feed_count)d flux."
 
-#: newspipe/templates/history.html:21 newspipe/templates/layout.html:70
+#: newspipe/templates/feeds.html:11
+msgid "Export OPML"
+msgstr "Exporter en OPML"
+
+#: newspipe/templates/history.html:15 newspipe/templates/layout.html:86
 msgid "History"
 msgstr "Historique"
 
-#: newspipe/templates/history.html:27
+#: newspipe/templates/history.html:21
 msgid "all years"
 msgstr "toutes les années"
 
-#: newspipe/templates/history.html:35 newspipe/templates/home.html:355
+#: newspipe/templates/history.html:31
+msgid "View"
+msgstr "Vue"
+
+#: newspipe/templates/history.html:33
+msgid "Total"
+msgstr "Total"
+
+#: newspipe/templates/history.html:35
+msgid "By category"
+msgstr "Par catégorie"
+
+#: newspipe/templates/history.html:37
+msgid "Scale"
+msgstr "Échelle"
+
+#: newspipe/templates/history.html:39
+msgid "Linear"
+msgstr "Linéaire"
+
+#: newspipe/templates/history.html:41
+msgid "Logarithmic"
+msgstr "Logarithmique"
+
+#: newspipe/templates/history.html:49 newspipe/templates/home.html:355
 msgid "Loading…"
 msgstr "Chargement…"
+
+#: newspipe/templates/history.html:57
+msgid "Feed subscriptions"
+msgstr "Abonnements aux flux"
+
+#: newspipe/templates/history.html:60
+msgid "Mode"
+msgstr "Mode"
+
+#: newspipe/templates/history.html:62
+msgid "New"
+msgstr "Nouveaux"
+
+#: newspipe/templates/history.html:64
+msgid "Cumulative"
+msgstr "Cumulé"
 
 #: newspipe/templates/home.html:86
 msgid "You don't have any feeds."
@@ -696,97 +869,142 @@ msgstr "Ouvrir l'article dans une nouvelle page."
 msgid "Open on the website."
 msgstr "Ouvrir sur le site web."
 
-#: newspipe/templates/inactives.html:7
-msgid "Inactive feeds"
-msgstr "Flux inactifs"
+#: newspipe/templates/landing.html:16 newspipe/templates/login.html:8
+msgid "Login"
+msgstr "Connexion"
 
-#: newspipe/templates/inactives.html:12
-msgid "Days of inactivity"
-msgstr "Jours d'inactivité"
+#: newspipe/templates/landing.html:20 newspipe/templates/login.html:38
+#: newspipe/templates/signup.html:8 newspipe/web/forms.py:82
+msgid "Sign up"
+msgstr "S'inscrire"
 
-#: newspipe/templates/inactives.html:49
-msgid "days"
-msgstr "jours"
+#: newspipe/templates/landing.html:24
+msgid "Source code"
+msgstr "Code source"
 
-#: newspipe/templates/inactives.html:57
-msgid "No inactive feeds."
-msgstr "Aucun flux inactif."
+#: newspipe/templates/landing.html:32
+msgid "RSS and Atom"
+msgstr "RSS et Atom"
 
-#: newspipe/templates/layout.html:41
+#: newspipe/templates/landing.html:32
+msgid "Follow any website that publishes a feed, organized in categories."
+msgstr "Suivez tout site web qui publie un flux, organisé en catégories."
+
+#: newspipe/templates/landing.html:33
+msgid "Multi-user"
+msgstr "Multi-utilisateur"
+
+#: newspipe/templates/landing.html:33
+msgid "A single instance serves many users, each with their own feeds."
+msgstr ""
+"Une seule instance sert de nombreux utilisateurs, chacun avec ses propres"
+" flux."
+
+#: newspipe/templates/landing.html:34
+msgid "Self-hosted"
+msgstr "Auto-hébergé"
+
+#: newspipe/templates/landing.html:34
+msgid "Run your own instance: your feeds, your data, your reading."
+msgstr ""
+"Faites tourner votre propre instance : vos flux, vos données, vos "
+"lectures."
+
+#: newspipe/templates/landing.html:35
+msgid "OPML and JSON"
+msgstr "OPML et JSON"
+
+#: newspipe/templates/landing.html:35
+msgid "Import and export your feeds and your whole account."
+msgstr "Importez et exportez vos flux et l'intégralité de votre compte."
+
+#: newspipe/templates/landing.html:36
+msgid "Bookmarks and notes"
+msgstr "Marque-pages et notes"
+
+#: newspipe/templates/landing.html:36
+msgid "Save the articles that matter and write notes on them."
+msgstr "Conservez les articles importants et annotez-les."
+
+#: newspipe/templates/landing.html:37
+msgid "API"
+msgstr "API"
+
+#: newspipe/templates/landing.html:37
+msgid "Manage feeds programmatically and plug in your own crawler."
+msgstr "Gérez vos flux programmatiquement et utilisez votre propre crawler."
+
+#: newspipe/templates/landing.html:51
+msgid "Free software released under the AGPLv3 license."
+msgstr "Logiciel libre publié sous la licence AGPLv3."
+
+#: newspipe/templates/layout.html:58
 msgid "Toggle navigation"
 msgstr "Afficher/masquer la navigation"
 
-#: newspipe/templates/layout.html:53
+#: newspipe/templates/layout.html:70
 msgid "Switch theme"
 msgstr "Changer de thème"
 
-#: newspipe/templates/layout.html:59
+#: newspipe/templates/layout.html:76
 msgid "Fetch"
 msgstr "Récupérer"
 
-#: newspipe/templates/layout.html:68
-msgid "Inactive"
-msgstr "Inactifs"
-
-#: newspipe/templates/layout.html:69
+#: newspipe/templates/layout.html:85
 msgid "Popular"
 msgstr "Populaire"
 
-#: newspipe/templates/layout.html:76
+#: newspipe/templates/layout.html:92
 msgid "Site or feed URL"
 msgstr "URL du site ou du flux"
 
-#: newspipe/templates/layout.html:86 newspipe/templates/layout.html:88
+#: newspipe/templates/layout.html:102 newspipe/templates/layout.html:104
 msgid "Categories"
 msgstr "Catégories"
 
-#: newspipe/templates/layout.html:90 newspipe/web/views/category.py:58
+#: newspipe/templates/layout.html:106 newspipe/web/views/category.py:60
 msgid "Add a category"
 msgstr "Ajouter une catégorie"
 
-#: newspipe/templates/layout.html:95 newspipe/web/forms.py:334
+#: newspipe/templates/layout.html:111 newspipe/web/forms.py:334
 msgid "Category name"
 msgstr "Nom de la catégorie"
 
-#: newspipe/templates/layout.html:118
+#: newspipe/templates/layout.html:134
 msgid "Query"
 msgstr "Requête"
 
-#: newspipe/templates/layout.html:123
+#: newspipe/templates/layout.html:139
 msgid "Search in title"
 msgstr "Rechercher dans le titre"
 
-#: newspipe/templates/layout.html:127
+#: newspipe/templates/layout.html:143
 msgid "Search in content"
 msgstr "Rechercher dans le contenu"
 
-#: newspipe/templates/layout.html:139
+#: newspipe/templates/layout.html:155
 msgid "Profile"
 msgstr "Profil"
 
-#: newspipe/templates/layout.html:140 newspipe/templates/notes.html:8
+#: newspipe/templates/layout.html:156 newspipe/templates/notes.html:8
 msgid "My notes"
 msgstr "Mes notes"
 
-#: newspipe/templates/layout.html:141 newspipe/templates/management.html:6
+#: newspipe/templates/layout.html:157 newspipe/templates/management.html:6
 msgid "Your data"
 msgstr "Vos données"
 
-#: newspipe/templates/layout.html:144
+#: newspipe/templates/layout.html:160
 msgid "Dashboard"
 msgstr "Tableau de bord"
 
-#: newspipe/templates/layout.html:148
+#: newspipe/templates/layout.html:164
 msgid "Logout"
 msgstr "Déconnexion"
 
-#: newspipe/templates/layout.html:153 newspipe/templates/popular.html:6
+#: newspipe/templates/layout.html:172 newspipe/templates/popular.html:6
 msgid "Popular feeds"
 msgstr "Flux populaires"
-
-#: newspipe/templates/login.html:8
-msgid "Login"
-msgstr "Connexion"
 
 #: newspipe/templates/login.html:15 newspipe/templates/signup.html:15
 msgid "Your nickname"
@@ -795,11 +1013,6 @@ msgstr "Votre pseudonyme"
 #: newspipe/templates/login.html:24 newspipe/templates/signup.html:35
 msgid "Your password"
 msgstr "Votre mot de passe"
-
-#: newspipe/templates/login.html:38 newspipe/templates/signup.html:8
-#: newspipe/web/forms.py:82
-msgid "Sign up"
-msgstr "S'inscrire"
 
 #: newspipe/templates/login_2fa.html:9 newspipe/templates/profile.html:163
 #: newspipe/templates/two_factor.html:5
@@ -1412,7 +1625,7 @@ msgstr "Modifier l'utilisateur <i>%(nick)s</i>"
 msgid "Some errors were found"
 msgstr "Des erreurs ont été trouvées"
 
-#: newspipe/web/views/admin.py:99 newspipe/web/views/user.py:240
+#: newspipe/web/views/admin.py:99 newspipe/web/views/user.py:243
 #, python-format
 msgid "User %(nick)s successfully updated"
 msgstr "L'utilisateur %(nick)s a été mis à jour avec succès"
@@ -1443,7 +1656,7 @@ msgstr "Cet utilisateur n'existe pas."
 msgid "User %(nickname)s successfully %(is_active)s"
 msgstr "L'utilisateur %(nickname)s a été %(is_active)s avec succès"
 
-#: newspipe/web/views/admin.py:176 newspipe/web/views/user.py:129
+#: newspipe/web/views/admin.py:176 newspipe/web/views/user.py:132
 msgid "Fetching articles…"
 msgstr "Récupération des articles…"
 
@@ -1453,117 +1666,117 @@ msgstr ""
 "La récupération manuelle des nouvelles est uniquement disponible pour "
 "l'administrateur."
 
-#: newspipe/web/views/article.py:102
+#: newspipe/web/views/article.py:105
 msgid "A note cannot be empty."
 msgstr "Une note ne peut pas être vide."
 
-#: newspipe/web/views/article.py:107
+#: newspipe/web/views/article.py:110
 #, python-format
 msgid "A note cannot exceed %(max)d characters."
 msgstr "Une note ne peut pas dépasser %(max)d caractères."
 
-#: newspipe/web/views/article.py:136 newspipe/web/views/article.py:138
+#: newspipe/web/views/article.py:139 newspipe/web/views/article.py:141
 msgid "Invalid duration."
 msgstr "Durée invalide."
 
-#: newspipe/web/views/article.py:152
+#: newspipe/web/views/article.py:155
 #, python-format
 msgid "Article %(article_title)s deleted"
 msgstr "L'article %(article_title)s a été supprimé"
 
-#: newspipe/web/views/article.py:243
+#: newspipe/web/views/article.py:246
 #, python-format
 msgid "%(count)d articles deleted"
 msgstr "%(count)d articles supprimés"
 
-#: newspipe/web/views/article.py:258
+#: newspipe/web/views/article.py:260
 msgid "Error when exporting articles."
 msgstr "Erreur lors de l'exportation des articles."
 
-#: newspipe/web/views/bookmark.py:138
+#: newspipe/web/views/bookmark.py:140
 msgid "Edit bookmark"
 msgstr "Modifier le marque-page"
 
-#: newspipe/web/views/bookmark.py:178
+#: newspipe/web/views/bookmark.py:180
 msgid "Bookmark successfully updated."
 msgstr "Le marque-page a été mis à jour avec succès."
 
-#: newspipe/web/views/bookmark.py:185 newspipe/web/views/bookmark.py:242
+#: newspipe/web/views/bookmark.py:187 newspipe/web/views/bookmark.py:244
 msgid "Bookmark successfully created."
 msgstr "Le marque-page a été créé avec succès."
 
-#: newspipe/web/views/bookmark.py:196
+#: newspipe/web/views/bookmark.py:198
 #, python-format
 msgid "Bookmark %(bookmark_name)s successfully deleted."
 msgstr "Le marque-page %(bookmark_name)s a été supprimé avec succès."
 
-#: newspipe/web/views/bookmark.py:210
+#: newspipe/web/views/bookmark.py:212
 msgid "Bookmarks successfully deleted."
 msgstr "Les marque-pages ont été supprimés avec succès."
 
-#: newspipe/web/views/bookmark.py:220
+#: newspipe/web/views/bookmark.py:222
 msgid "Couldn't add bookmark: url missing."
 msgstr "Impossible d'ajouter le marque-page : l'URL est manquante."
 
-#: newspipe/web/views/bookmark.py:230
+#: newspipe/web/views/bookmark.py:232
 msgid "Couldn't add bookmark: bookmark already exists."
 msgstr "Impossible d'ajouter le marque-page : le marque-page existe déjà."
 
-#: newspipe/web/views/bookmark.py:256
+#: newspipe/web/views/bookmark.py:258
 #, python-format
 msgid "%(nb_bookmarks)s bookmarks successfully imported."
 msgstr "%(nb_bookmarks)s marque-pages importés avec succès."
 
-#: newspipe/web/views/bookmark.py:262
+#: newspipe/web/views/bookmark.py:264
 msgid "Error when importing bookmarks."
 msgstr "Erreur lors de l'importation des marque-pages."
 
-#: newspipe/web/views/category.py:70
+#: newspipe/web/views/category.py:72
 msgid "Edit category"
 msgstr "Modifier la catégorie"
 
-#: newspipe/web/views/category.py:99
+#: newspipe/web/views/category.py:101
 msgid "Couldn't add category: already exists."
 msgstr "Impossible d'ajouter la catégorie : elle existe déjà."
 
-#: newspipe/web/views/category.py:115
+#: newspipe/web/views/category.py:117
 #, python-format
 msgid "Category %(cat_name)r successfully updated."
 msgstr "La catégorie %(cat_name)r a été mise à jour avec succès."
 
-#: newspipe/web/views/category.py:130
+#: newspipe/web/views/category.py:132
 #, python-format
 msgid "Category %(category_name)r successfully created."
 msgstr "La catégorie %(category_name)r a été créée avec succès."
 
-#: newspipe/web/views/category.py:145
+#: newspipe/web/views/category.py:147
 #, python-format
 msgid "Category %(category_name)s successfully deleted."
 msgstr "La catégorie %(category_name)s a été supprimée avec succès."
 
-#: newspipe/web/views/feed.py:136
+#: newspipe/web/views/feed.py:164
 #, python-format
 msgid "Feed %(feed_title)s successfully deleted."
 msgstr "Le flux %(feed_title)s a été supprimé avec succès."
 
-#: newspipe/web/views/feed.py:149 newspipe/web/views/feed.py:288
+#: newspipe/web/views/feed.py:181 newspipe/web/views/feed.py:320
 #, python-format
 msgid "Feed %(feed_title)r successfully updated."
 msgstr "Le flux %(feed_title)r a été mis à jour avec succès."
 
-#: newspipe/web/views/feed.py:161
+#: newspipe/web/views/feed.py:193
 msgid "Couldn't add feed: url missing."
 msgstr "Impossible d'ajouter le flux : l'URL est manquante."
 
-#: newspipe/web/views/feed.py:167 newspipe/web/views/feed.py:301
+#: newspipe/web/views/feed.py:199 newspipe/web/views/feed.py:333
 msgid "This URL is not allowed."
 msgstr "Cette URL n'est pas autorisée."
 
-#: newspipe/web/views/feed.py:172 newspipe/web/views/feed.py:263
+#: newspipe/web/views/feed.py:204 newspipe/web/views/feed.py:295
 msgid "Couldn't add feed: feed already exists."
 msgstr "Impossible d'ajouter le flux : le flux existe déjà."
 
-#: newspipe/web/views/feed.py:187
+#: newspipe/web/views/feed.py:219
 msgid ""
 "Couldn't find a feed url, you'll need to find a Atom or RSS link manually"
 " and reactivate this feed"
@@ -1571,28 +1784,28 @@ msgstr ""
 "Impossible de trouver l'URL du flux, vous devrez trouver un lien Atom ou "
 "RSS manuellement et réactiver ce flux"
 
-#: newspipe/web/views/feed.py:193
+#: newspipe/web/views/feed.py:225
 msgid "Feed was successfully created."
 msgstr "Le flux a été créé avec succès."
 
-#: newspipe/web/views/feed.py:196 newspipe/web/views/feed.py:326
+#: newspipe/web/views/feed.py:228 newspipe/web/views/feed.py:358
 msgid "Fetching articles for the new feed…"
 msgstr "Récupération des articles pour le nouveau flux…"
 
-#: newspipe/web/views/feed.py:214
+#: newspipe/web/views/feed.py:246
 msgid "Feed successfully updated."
 msgstr "Le flux a été mis à jour avec succès."
 
-#: newspipe/web/views/feed.py:235
+#: newspipe/web/views/feed.py:267
 msgid "Edit feed"
 msgstr "Modifier le flux"
 
-#: newspipe/web/views/feed.py:320
+#: newspipe/web/views/feed.py:352
 #, python-format
 msgid "Feed %(feed_title)r successfully created."
 msgstr "Le flux %(feed_title)r a été créé avec succès."
 
-#: newspipe/web/views/feed.py:350
+#: newspipe/web/views/feed.py:379
 #, python-brace-format
 msgid "No duplicates in the feed \"{}\"."
 msgstr "Aucun doublon dans le flux « {} »."
@@ -1606,8 +1819,8 @@ msgstr "Votre tentative de connexion a expiré. Veuillez vous reconnecter."
 msgid "You have %(nb)d recovery code(s) left."
 msgstr "Il vous reste %(nb)d code(s) de récupération."
 
-#: newspipe/web/views/session_mgmt.py:150 newspipe/web/views/user.py:309
-#: newspipe/web/views/user.py:350 newspipe/web/views/user.py:379
+#: newspipe/web/views/session_mgmt.py:150 newspipe/web/views/user.py:312
+#: newspipe/web/views/user.py:353 newspipe/web/views/user.py:382
 msgid "Invalid code."
 msgstr "Code invalide."
 
@@ -1624,139 +1837,101 @@ msgstr "Problème lors de l'envoi du courriel d'activation : %(error)s"
 msgid "Your account has been created. Check your mail to confirm it."
 msgstr "Votre compte a été créé. Vérifiez votre courriel pour le confirmer."
 
-#: newspipe/web/views/user.py:44 newspipe/web/views/user.py:67
+#: newspipe/web/views/user.py:46 newspipe/web/views/user.py:70
 msgid "You must set your profile to public."
 msgstr "Vous devez rendre votre profil public."
 
-#: newspipe/web/views/user.py:120 newspipe/web/views/user.py:138
-#: newspipe/web/views/user.py:146
+#: newspipe/web/views/user.py:123 newspipe/web/views/user.py:141
+#: newspipe/web/views/user.py:149
 msgid "File not allowed."
 msgstr "Fichier non autorisé."
 
-#: newspipe/web/views/user.py:128
+#: newspipe/web/views/user.py:131
 msgid "feeds imported."
 msgstr "flux importés."
 
-#: newspipe/web/views/user.py:131
+#: newspipe/web/views/user.py:134
 msgid "The OPML file is too large."
 msgstr "Le fichier OPML est trop volumineux."
 
-#: newspipe/web/views/user.py:133
+#: newspipe/web/views/user.py:136
 msgid "Impossible to import the new feeds."
 msgstr "Impossible d'importer les nouveaux flux."
 
-#: newspipe/web/views/user.py:142
+#: newspipe/web/views/user.py:145
 msgid "Account imported."
 msgstr "Compte importé."
 
-#: newspipe/web/views/user.py:144
+#: newspipe/web/views/user.py:147
 msgid "Impossible to import the account."
 msgstr "Impossible d'importer le compte."
 
-#: newspipe/web/views/user.py:197
+#: newspipe/web/views/user.py:200
 msgid "Note deleted."
 msgstr "Note supprimée."
 
-#: newspipe/web/views/user.py:234
+#: newspipe/web/views/user.py:237
 #, python-format
 msgid "Problem while updating your profile: %(error)s"
 msgstr "Problème lors de la mise à jour de votre profil : %(error)s"
 
-#: newspipe/web/views/user.py:286
+#: newspipe/web/views/user.py:289
 msgid "Two-factor authentication is already enabled."
 msgstr "L'authentification à deux facteurs est déjà activée."
 
-#: newspipe/web/views/user.py:317
+#: newspipe/web/views/user.py:320
 msgid "Two-factor authentication is now enabled."
 msgstr "L'authentification à deux facteurs est maintenant activée."
 
-#: newspipe/web/views/user.py:362
+#: newspipe/web/views/user.py:365
 msgid "Two-factor authentication has been disabled."
 msgstr "L'authentification à deux facteurs a été désactivée."
 
-#: newspipe/web/views/user.py:385
+#: newspipe/web/views/user.py:388
 msgid "New recovery codes generated. The old ones are no longer valid."
 msgstr "Nouveaux codes de récupération générés. Les anciens ne sont plus valides."
 
-#: newspipe/web/views/user.py:398
+#: newspipe/web/views/user.py:401
 msgid "Your account has been deleted."
 msgstr "Votre compte a été supprimé."
 
-#: newspipe/web/views/user.py:415
+#: newspipe/web/views/user.py:418
 msgid "Your account has been confirmed."
 msgstr "Votre compte a été confirmé."
 
-#: newspipe/web/views/user.py:417
+#: newspipe/web/views/user.py:420
 msgid "Impossible to confirm this account."
 msgstr "Impossible de confirmer ce compte."
 
-#: newspipe/web/views/views.py:30
+#: newspipe/web/views/views.py:33
 msgid "Authentication required."
 msgstr "Authentification requise."
 
-#: newspipe/web/views/views.py:38
+#: newspipe/web/views/views.py:41
 msgid "Forbidden."
 msgstr "Accès refusé."
 
-#: newspipe/web/views/views.py:54
+#: newspipe/web/views/views.py:57
 msgid "Bad request."
 msgstr "Requête invalide."
 
 #~ msgid "about this instance."
 #~ msgstr "sur cette instance."
 
-#: newspipe/templates/landing.html
-msgid "Source code"
-msgstr "Code source"
+#~ msgid "Created"
+#~ msgstr "Création"
 
-#: newspipe/templates/landing.html
-msgid "RSS and Atom"
-msgstr "RSS et Atom"
+#~ msgid "Feed enabled"
+#~ msgstr "Flux activé"
 
-#: newspipe/templates/landing.html
-msgid "Follow any website that publishes a feed, organized in categories."
-msgstr "Suivez tout site web qui publie un flux, organisé en catégories."
+#~ msgid "Feed disabled"
+#~ msgstr "Flux désactivé"
 
-#: newspipe/templates/landing.html
-msgid "Multi-user"
-msgstr "Multi-utilisateur"
+#~ msgid "Feed encountered too many errors."
+#~ msgstr "Le flux a rencontré trop d'erreurs."
 
-#: newspipe/templates/landing.html
-msgid "A single instance serves many users, each with their own feeds."
-msgstr "Une seule instance sert de nombreux utilisateurs, chacun avec ses propres flux."
+#~ msgid "Inactive feeds"
+#~ msgstr "Flux inactifs"
 
-#: newspipe/templates/landing.html
-msgid "Self-hosted"
-msgstr "Auto-hébergé"
-
-#: newspipe/templates/landing.html
-msgid "Run your own instance: your feeds, your data, your reading."
-msgstr "Faites tourner votre propre instance : vos flux, vos données, vos lectures."
-
-#: newspipe/templates/landing.html
-msgid "OPML and JSON"
-msgstr "OPML et JSON"
-
-#: newspipe/templates/landing.html
-msgid "Import and export your feeds and your whole account."
-msgstr "Importez et exportez vos flux et l'intégralité de votre compte."
-
-#: newspipe/templates/landing.html
-msgid "Bookmarks and notes"
-msgstr "Marque-pages et notes"
-
-#: newspipe/templates/landing.html
-msgid "Save the articles that matter and write notes on them."
-msgstr "Conservez les articles importants et annotez-les."
-
-#: newspipe/templates/landing.html
-msgid "API"
-msgstr "API"
-
-#: newspipe/templates/landing.html
-msgid "Manage feeds programmatically and plug in your own crawler."
-msgstr "Gérez vos flux programmatiquement et utilisez votre propre crawler."
-
-#: newspipe/templates/landing.html
-msgid "Free software released under the AGPLv3 license."
-msgstr "Logiciel libre publié sous la licence AGPLv3."
+#~ msgid "No inactive feeds."
+#~ msgstr "Aucun flux inactif."
