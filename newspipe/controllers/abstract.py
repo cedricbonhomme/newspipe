@@ -225,7 +225,12 @@ class AbstractController:
             columns = getattr(cls._db_cls, f"fields_{role}_{right}")()
         for column in columns:
             result[column] = {}
-            db_col = getattr(cls._db_cls, column).property.columns[0]
+            prop = getattr(getattr(cls._db_cls, column), "property", None)
+            if not getattr(prop, "columns", None):
+                # not a plain column (e.g. the "tags" association proxy):
+                # nothing to say about its type or default
+                continue
+            db_col = prop.columns[0]
             try:
                 result[column]["type"] = db_col.type.python_type
             except NotImplementedError:

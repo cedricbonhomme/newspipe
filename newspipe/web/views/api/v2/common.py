@@ -1,36 +1,37 @@
-"""For a given resources, classes in the module intend to create the following
-routes :
-    GET resource/<id>
-        -> to retrieve one
-    POST resource
-        -> to create one
-    PUT resource/<id>
-        -> to update one
-    DELETE resource/<id>
-        -> to delete one
-
-    GET resources
-        -> to retrieve several
-    POST resources
-        -> to create several
-    PUT resources
-        -> to update several
-    DELETE resources
-        -> to delete several
-"""
-
+# For a given resources, classes in the module intend to create the following
+# routes :
+#     GET resource/<id>
+#         -> to retrieve one
+#     POST resource
+#         -> to create one
+#     PUT resource/<id>
+#         -> to update one
+#     DELETE resource/<id>
+#         -> to delete one
+#
+#     GET resources
+#         -> to retrieve several
+#     POST resources
+#         -> to create several
+#     PUT resources
+#         -> to update several
+#     DELETE resources
+#         -> to delete several
 import logging
 from functools import wraps
 
+from flask import Blueprint
 from flask import request
 from flask_login import current_user
-from flask_restful import reqparse
-from flask_restful import Resource
+from flask_restx import Api
+from flask_restx import Resource
 from werkzeug.exceptions import BadRequest
 from werkzeug.exceptions import Forbidden
 from werkzeug.exceptions import NotFound
 from werkzeug.exceptions import Unauthorized
 
+from newspipe.bootstrap import application
+from newspipe.bootstrap import csrf
 from newspipe.controllers import UserController
 from newspipe.web.views.common import admin_permission
 from newspipe.web.views.common import api_permission
@@ -38,6 +39,28 @@ from newspipe.web.views.common import jsonify
 from newspipe.web.views.common import login_user_bundle
 
 logger = logging.getLogger(__name__)
+
+# The message of a 404 raised by the controllers is not a plain string, which
+# the "did you mean" helper of Flask-RESTX does not support.
+application.config.setdefault("RESTX_ERROR_404_HELP", False)
+
+# A single Api, mounted on a blueprint, shared by all the resources. The
+# interactive (Swagger UI) documentation is served at the root of the API and
+# its specification at <API_ROOT>/swagger.json.
+api_bp = Blueprint("api", __name__, url_prefix=application.config["API_ROOT"])
+api = Api(
+    api_bp,
+    version="2.0",
+    title="Newspipe API",
+    description="Manage the articles, feeds and categories of a Newspipe user. "
+    "Authenticate with HTTP Basic or with the session cookie of the web interface.",
+    authorizations={"basicAuth": {"type": "basic"}},
+    security="basicAuth",
+)
+# The API is not used through HTML forms: no CSRF token is expected.
+csrf.exempt(api_bp)
+
+TRUE_VALUES = {"1", "true", "on", "yes"}
 
 
 def authenticate(func):
@@ -72,29 +95,7 @@ class PyAggAbstractResource(Resource):
             return self.controller_cls()
         return self.controller_cls(current_user.id)
 
-    def reqparse_args(
-        self, right, req=None, strict=False, default=True, allow_empty=False
-    ):
-        """
-        strict: bool
-            if True will throw 400 error if args are defined and not in request
-        default: bool
-            if True, won't return defaults
-        args: dict
-            the args to parse, if None, self.attrs will be used
-        """
-        try:
-            if req:
-                in_values = req.json
-            else:
-                in_values = request.args or request.json or {}
-            if not in_values and allow_empty:
-                return {}
-        except BadRequest:
-            if allow_empty:
-                return {}
-            raise
-        parser = reqparse.RequestParser()
+    def _attrs(self, right):
         if self.attrs is not None:
             attrs = self.attrs
         elif admin_permission.can():
@@ -104,29 +105,49 @@ class PyAggAbstractResource(Resource):
         else:
             attrs = self.controller_cls._get_attrs_desc("base", right)
         assert attrs, "No defined attrs for %s" % self.__class__.__name__
+        return attrs
 
-        for attr_name, _attr in attrs.items():
-            if not default and attr_name not in in_values:
-                continue
-            else:
-                parser.add_argument(
-                    attr_name, location="json", default=in_values[attr_name]
-                )
+    @staticmethod
+    def request_values():
+        """Values sent by the client: the query string, else the JSON body."""
+        if request.args:
+            return request.args.to_dict()
+        values = request.get_json(silent=True)
+        return dict(values) if isinstance(values, dict) else {}
 
-        if not default:
-            for value in in_values:
-                if value not in attrs:
-                    continue
-                parser.add_argument(value, location="json", default=in_values[value])
+    def parse_args(self, right, in_values=None, default=True, allow_empty=False):
+        """Keep, from the values sent by the client, the attributes the current
+        user is allowed to read or write.
 
-        return parser.parse_args(req=request.args, strict=strict)
+        right: str
+            "read" or "write"
+        in_values: dict
+            the values to parse, if None they are taken from the request
+        default: bool
+            if True, all the attributes are required (400 error otherwise),
+            if False, only the attributes present are returned
+        allow_empty: bool
+            if True and no value was sent, returns an empty dict
+        """
+        if in_values is None:
+            in_values = self.request_values()
+        if not isinstance(in_values, dict):
+            raise BadRequest()
+        if not in_values and allow_empty:
+            return {}
+        attrs = self._attrs(right)
+        if default:
+            missing = [name for name in attrs if name not in in_values]
+            if missing:
+                raise BadRequest("Missing values: %s" % ", ".join(sorted(missing)))
+        return {name: in_values[name] for name in attrs if name in in_values}
 
 
 class PyAggResourceNew(PyAggAbstractResource):
     @api_permission.require(http_exception=403)
     def post(self):
         """Create a single new object"""
-        return self.controller.create(**self.reqparse_args(right="write")), 201
+        return self.controller.create(**self.parse_args(right="write")), 201
 
 
 class PyAggResourceExisting(PyAggAbstractResource):
@@ -136,7 +157,7 @@ class PyAggResourceExisting(PyAggAbstractResource):
 
     def put(self, obj_id=None):
         """update an object, new attrs should be passed in the payload"""
-        args = self.reqparse_args(right="write", default=False)
+        args = self.parse_args(right="write", default=False)
         if not args:
             raise BadRequest()
         return self.controller.update({"id": obj_id}, args), 200
@@ -148,23 +169,43 @@ class PyAggResourceExisting(PyAggAbstractResource):
 
 
 class PyAggResourceMulti(PyAggAbstractResource):
+    @api.doc(
+        params={
+            "limit": "Maximum number of objects to return (default: 10)",
+            "offset": "Number of objects to skip (default: 0)",
+            "order_by": "Attribute to sort by, prefixed with - for a descending order",
+        }
+    )
     def get(self):
-        """retrieve several objects. filters can be set in the payload on the
-        different fields of the object, and a limit can be set in there as well
+        """Retrieve several objects. Filters can be set on the different
+        attributes of the object, in the query string or in a JSON payload,
+        along with limit, offset and order_by.
         """
-        args = {}
+        values = self.request_values()
         try:
-            limit = request.json.pop("limit", 10)
-            order_by = request.json.pop("order_by", None)
-            args = self.reqparse_args(right="read", default=True)
-        except Exception:
-            args = self.reqparse_args(right="read", default=False)
-            limit = request.args.get("limit", 10)
-            order_by = request.args.get("order_by", None)
+            limit = int(values.pop("limit", 10) or 0)
+            offset = int(values.pop("offset", 0) or 0)
+        except (TypeError, ValueError):
+            raise BadRequest("limit and offset must be integers")
+        order_by = values.pop("order_by", None)
+        attrs = self._attrs("read")
+        args = self.parse_args(right="read", in_values=values, default=False)
+        for name, value in args.items():
+            # values from a query string are always strings
+            if attrs[name].get("type") is bool and isinstance(value, str):
+                args[name] = value.lower() in TRUE_VALUES
         query = self.controller.read(**args)
         if order_by:
-            query = query.order_by(order_by)
-        if limit:
+            descending = str(order_by).startswith("-")
+            column = getattr(
+                self.controller_cls._db_cls, str(order_by).lstrip("-"), None
+            )
+            if str(order_by).lstrip("-") not in attrs or not hasattr(column, "desc"):
+                raise BadRequest("Can not order by %r" % order_by)
+            query = query.order_by(column.desc() if descending else column)
+        if offset > 0:
+            query = query.offset(offset)
+        if limit > 0:
             query = query.limit(limit)
         return [res for res in query]
 
@@ -176,13 +217,9 @@ class PyAggResourceMulti(PyAggAbstractResource):
         """
         status, fail_count, results = 200, 0, []
 
-        class Proxy:
-            pass
-
         for attrs in request.json:
             try:
-                Proxy.json = attrs
-                args = self.reqparse_args("write", req=Proxy, default=False)
+                args = self.parse_args("write", in_values=attrs, default=False)
                 obj = self.controller.create(**args)
                 results.append(obj)
             except Exception as error:
@@ -202,13 +239,9 @@ class PyAggResourceMulti(PyAggAbstractResource):
         """
         status, results = 200, []
 
-        class Proxy:
-            pass
-
         for obj_id, attrs in request.json:
             try:
-                Proxy.json = attrs
-                args = self.reqparse_args("write", req=Proxy, default=False)
+                args = self.parse_args("write", in_values=attrs, default=False)
                 result = self.controller.update({"id": obj_id}, args)
                 if result:
                     results.append("ok")

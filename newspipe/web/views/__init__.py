@@ -3,6 +3,7 @@ from newspipe.web.views import session_mgmt
 from newspipe.web.views import views
 from newspipe.web.views.admin import admin_bp
 from newspipe.web.views.api import v2
+from newspipe.web.views.api.v2 import api_bp
 from newspipe.web.views.article import article_bp
 from newspipe.web.views.article import articles_bp
 from newspipe.web.views.bookmark import bookmark_bp
@@ -20,6 +21,7 @@ __all__ = [
     "session_mgmt",
     "views",
     "admin_bp",
+    "api_bp",
     "v2",
     "article_bp",
     "articles_bp",

@@ -95,8 +95,8 @@
     <div class="row">
         <!-- Sidebar -->
         <div id="sidebar" class="col-2 d-none d-lg-block" style="min-height: 0;">
-            <a class="nav-link pb-1" href="{{ gen_url(feed=0, category=0) }}">
-                {% if not feed_id %}<b>{% endif %}{{ _('All feeds') }}{% if not feed_id %}</b>{% endif %}
+            <a class="nav-link pb-1 nav-view" data-nav-feed="0" data-nav-category="0" href="{{ gen_url(feed=0, category=0) }}">
+                <span class="nav-mark{% if not feed_id %} fw-bold{% endif %}" data-mark-feed="0" data-mark-class="fw-bold">{{ _('All feeds') }}</span>
                 <span id="total-unread" class="badge bg-secondary float-end">{{ nb_unread }}</span>
             </a>
 
@@ -112,7 +112,9 @@
                             <i class="bi bi-chevron-down" aria-hidden="true"></i>
                         </button>
                         <span class="align-middle">
-                            <a class="fs-6 text-decoration-none {% if category_id == catid %}text-warning fw-bold{% else %}text-white{% endif %}"
+                            <a class="fs-6 text-decoration-none nav-view nav-mark {% if category_id == catid %}text-warning fw-bold{% else %}text-white{% endif %}"
+                               data-nav-feed="0" data-nav-category="{{ catid }}"
+                               data-mark-category="{{ catid }}" data-mark-class="text-warning fw-bold" data-unmark-class="text-white"
                                href="{{ gen_url(feed=0, category=catid) }}">{{ categories[catid].name }}</a>
                         </span>
                     </div>
@@ -120,7 +122,7 @@
                     <div class="collapse show" id="collapse-{{ catid }}" data-parent="#accordion-{{ catid }}">
                         {% for feed in feeds_by_cat[catid] %}
                             <li class="nav-item feed-menu" data-bs-feed="{{ feed.id }}">
-                                <a class="nav-link" href="{{ gen_url(feed=feed.id, category=0) }}">
+                                <a class="nav-link nav-view" data-nav-feed="{{ feed.id }}" data-nav-category="0" href="{{ gen_url(feed=feed.id, category=0) }}">
                                     {% if in_error.get(feed.id, 0) > 0 %}
                                         <span class="badge float-end ms-1 {{ 'bg-danger' if in_error[feed.id] > 3 else 'bg-warning text-dark' }}"
                                               title="{{ _('Some errors occurred while trying to retrieve that feed.') }}">
@@ -129,7 +131,7 @@
                                     {% endif %}
                                     <span id="unread-{{ feed.id }}" class="badge bg-secondary float-end">{{ unread[feed.id] }}</span>
                                     <img src="{{ url_for('icon.icon', url=feeds[feed.id].icon_url) }}" width="16px" alt="">
-                                    <span class="{% if feed_id == feed.id %}text-success fw-bold{% endif %}">{{ feeds[feed.id].title | safe | truncate(25, True) }}</span>
+                                    <span class="nav-mark{% if feed_id == feed.id %} text-success fw-bold{% endif %}" data-mark-feed="{{ feed.id }}" data-mark-class="text-success fw-bold">{{ feeds[feed.id].title | safe | truncate(25, True) }}</span>
                                 </a>
                             </li>
 
@@ -160,14 +162,14 @@
                         <i class="bi bi-chevron-down" aria-hidden="true"></i>
                     </button>
                     <span class="align-middle">
-                        <a class="text-white fs-6 text-decoration-none" href="{{ gen_url(category=0) }}">{{ _('No category') }}</a>
+                        <a class="text-white fs-6 text-decoration-none nav-view" data-nav-category="0" href="{{ gen_url(category=0) }}">{{ _('No category') }}</a>
                     </span>
                 </div>
 
                 <div class="collapse show" id="collapse-noCategory">
                     {% for fid, nbunread in unread|dictsort(by='value')|reverse if not feeds[fid].category_id %}
                         <li class="nav-item feed-menu" data-bs-feed="{{ fid }}">
-                            <a class="nav-link" href="{{ gen_url(feed=fid, category=0) }}">
+                            <a class="nav-link nav-view" data-nav-feed="{{ fid }}" data-nav-category="0" href="{{ gen_url(feed=fid, category=0) }}">
                                 {% if in_error.get(fid, 0) > 0 %}
                                     <span class="badge float-end ms-1 {{ 'bg-danger' if in_error[fid] > 3 else 'bg-warning text-dark' }}"
                                           title="{{ _('Some errors occurred while trying to retrieve that feed.') }}">
@@ -176,7 +178,7 @@
                                 {% endif %}
                                 <span id="unread-{{ fid }}" class="badge bg-secondary float-end">{{ nbunread }}</span>
                                 <img src="{{ url_for('icon.icon', url=feeds[fid].icon_url) }}" width="16px" alt="">
-                                <span class="{% if feed_id == fid %}text-success fw-bold{% endif %}">{{ feeds[fid].title | safe | truncate(25, True) }}</span>
+                                <span class="nav-mark{% if feed_id == fid %} text-success fw-bold{% endif %}" data-mark-feed="{{ fid }}" data-mark-class="text-success fw-bold">{{ feeds[fid].title | safe | truncate(25, True) }}</span>
                             </a>
                         </li>
 
@@ -213,17 +215,17 @@
                 <div class="collapse" id="collapse-unread">
                     {% for fid, feed in feeds.items() if not fid in unread %}
                         <li class="nav-item feed-menu" data-bs-feed="{{ fid }}">
-                            <a class="nav-link" href="{{ gen_url(feed=fid, category=0) }}">
+                            <a class="nav-link nav-view" data-nav-feed="{{ fid }}" data-nav-category="0" href="{{ gen_url(feed=fid, category=0) }}">
                                 {% if in_error.get(fid, 0) > 0 %}
                                     <span class="badge float-end ms-1 {{ 'bg-danger' if in_error[fid] > 3 else 'bg-warning text-dark' }}"
                                           title="{{ _('Some errors occurred while trying to retrieve that feed.') }}">
                                         {{ in_error[fid] }}
                                     </span>
                                 {% endif %}
-                                {% if feed_id == fid %}<b>{% endif %}
+                                <span class="nav-mark{% if feed_id == fid %} fw-bold{% endif %}" data-mark-feed="{{ fid }}" data-mark-class="fw-bold">
                                     <img src="{{ url_for('icon.icon', url=feeds[fid].icon_url) }}" width="16px" alt="">
                                     {{ feed.title | safe | truncate(25, True) }}
-                                {% if feed_id == fid %}</b>{% endif %}
+                                </span>
                             </a>
                         </li>
 
@@ -253,51 +255,48 @@
             <div id="filters" data-filter="{{ filter_ }}" data-read-later="{{ 1 if read_later else 0 }}">
                 <ul class="nav nav-tabs ml-auto">
                     <li id="tab-all" class="nav-item">
-                        <a class="nav-link {% if filter_ == 'all' %}active{% endif %}" href="{{ gen_url(filter_='all') }}">{{ _('All') }}</a>
+                        <a class="nav-link nav-view {% if filter_ == 'all' %}active{% endif %}" data-nav-filter="all" href="{{ gen_url(filter_='all') }}">{{ _('All') }}</a>
                     </li>
                     <li id="tab-read" class="nav-item">
-                        <a class="nav-link {% if filter_ == 'read' %}active{% endif %}" href="{{ gen_url(filter_='read') }}">{{ _('Read') }}</a>
+                        <a class="nav-link nav-view {% if filter_ == 'read' %}active{% endif %}" data-nav-filter="read" href="{{ gen_url(filter_='read') }}">{{ _('Read') }}</a>
                     </li>
                     <li id="tab-unread" class="nav-item">
-                        <a class="nav-link {% if filter_ == 'unread' %}active{% endif %}" href="{{ gen_url(filter_='unread') }}">{{ _('Unread') }}</a>
+                        <a class="nav-link nav-view {% if filter_ == 'unread' %}active{% endif %}" data-nav-filter="unread" href="{{ gen_url(filter_='unread') }}">{{ _('Unread') }}</a>
                     </li>
                     <li id="tab-liked" class="px-5 nav-item">
-                        <a class="nav-link {% if liked %}active{% endif %}" href="{{ gen_url(liked=not liked) }}"><i class="bi bi-star-fill" aria-hidden="true"></i>&nbsp;{{ _('Liked') }}</a>
+                        <a class="nav-link nav-view {% if liked %}active{% endif %}" data-nav-toggle="liked" href="{{ gen_url(liked=not liked) }}"><i class="bi bi-star-fill" aria-hidden="true"></i>&nbsp;{{ _('Liked') }}</a>
                     </li>
                     <li id="tab-read-later" class="nav-item">
-                        <a class="nav-link {% if read_later %}active{% endif %}" href="{{ gen_url(read_later=not read_later) }}"><i class="bi bi-clock-history" aria-hidden="true"></i>&nbsp;{{ _('Read later') }}</a>
+                        <a class="nav-link nav-view {% if read_later %}active{% endif %}" data-nav-toggle="read_later" href="{{ gen_url(read_later=not read_later) }}"><i class="bi bi-clock-history" aria-hidden="true"></i>&nbsp;{{ _('Read later') }}</a>
                     </li>
                 </ul>
             </div>
 
-            {% if articles | count != 0 %}
-                <div class="table-responsive">
+            {# Always rendered, even when empty: the list is updated in place when
+               another feed, category or filter is selected. #}
+                <div id="articles-list" class="table-responsive{% if articles | count == 0 %} d-none{% endif %}">
                     <table class="table table-striped table-sm">
                         <thead>
                             <tr>
                                 <th scope="col">
-                                    {% if feed_id %}
-                                        <form action="{{ url_for('article.mark_as', new_value='read', feed_id=feed_id) }}" method="post" class="d-inline">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark this feed as read') }}"></i></button>
-                                        </form>
-                                    {% else %}
-                                        {% if filter_ == 'unread' %}
-                                            <form action="{{ url_for('article.mark_as', new_value='read') }}" method="post" class="d-inline">
-                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                                <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark all as read') }}"></i></button>
-                                            </form>
-                                        {% elif filter_ == 'read'  %}
-                                            <form action="{{ url_for('article.mark_as', new_value='unread') }}" method="post" class="d-inline">
-                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                                <button type="submit" class="btn btn-link p-0"><i class="bi bi-envelope" aria-hidden="true" title="{{ _('Mark all as unread') }}"></i></button>
-                                            </form>
-                                        {% endif %}
-                                    {% endif %}
+                                    <form id="mark-feed-read" action="{{ url_for('article.mark_as', new_value='read', feed_id=feed_id) }}"
+                                          data-action-base="{{ url_for('article.mark_as', new_value='read') }}/feed/"
+                                          method="post" class="d-inline{% if not feed_id %} d-none{% endif %}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark this feed as read') }}"></i></button>
+                                    </form>
+                                    <form id="mark-all-read" action="{{ url_for('article.mark_as', new_value='read') }}" method="post"
+                                          class="d-inline{% if feed_id or filter_ != 'unread' %} d-none{% endif %}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark all as read') }}"></i></button>
+                                    </form>
+                                    <form id="mark-all-unread" action="{{ url_for('article.mark_as', new_value='unread') }}" method="post"
+                                          class="d-inline{% if feed_id or filter_ != 'read' %} d-none{% endif %}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-link p-0"><i class="bi bi-envelope" aria-hidden="true" title="{{ _('Mark all as unread') }}"></i></button>
+                                    </form>
                                 </th>
-                                {% if not feed_id %}
-                                    <th>{{ _('Feed') }}</th>
-                                {% endif %}
+                                <th id="th-feed"{% if feed_id %} class="d-none"{% endif %}>{{ _('Feed') }}</th>
                                 <th scope="col">{{ _('Article') }}</th>
                                 <th scope="col">{{ _('Date') }}</th>
                             </tr>
@@ -356,7 +355,6 @@
                         </div>
                     </div>
                 </div>
-            {% endif %}
             </div><!-- /.reading-list -->
 
             <div class="reading-gutter d-none d-lg-block" id="reading-gutter"
@@ -559,14 +557,64 @@
       } catch(e) { /* ignore parse errors */ }
     });
 
-    // --- Infinite scroll ---------------------------------------------------
-    const tbody = document.querySelector("table tbody");
+    // --- Article list: in-place navigation and infinite scroll -------------
+    // Selecting a feed, a category or a filter only reloads the list of
+    // articles, through the API, instead of the whole page.
+    const listBox = document.getElementById("articles-list");
+    const tbody = listBox ? listBox.querySelector("tbody") : null;
     const sentinel = document.getElementById("scroll-sentinel");
     const spinner = document.getElementById("scroll-spinner");
     if (tbody && sentinel) {
-      const endpoint = {{ url_for('home_articles') | tojson }};
-      const showFeedCol = {{ (not feed_id) | tojson }};
-      const currentFilter = {{ filter_ | tojson }};
+      const endpoint = {{ url_for('api.articles_home') | tojson }};
+      const filtersEl = document.getElementById("filters");
+      const feedHeader = document.getElementById("th-feed");
+      const markFeedRead = document.getElementById("mark-feed-read");
+      const markAllRead = document.getElementById("mark-all-read");
+      const markAllUnread = document.getElementById("mark-all-unread");
+
+      // The view is fully described by the query string of the page.
+      const DEFAULTS = {
+        filter_: "unread", feed: "0", category: "0", liked: "0", read_later: "0",
+        query: "", search_title: "off", search_content: "off",
+      };
+      function readState(search) {
+        const params = new URLSearchParams(search);
+        const st = {};
+        Object.keys(DEFAULTS).forEach(function (key) {
+          st[key] = params.has(key) ? params.get(key) : DEFAULTS[key];
+        });
+        ["feed", "category"].forEach(function (key) {
+          st[key] = String(parseInt(st[key], 10) || 0);
+        });
+        ["liked", "read_later"].forEach(function (key) {
+          st[key] = parseInt(st[key], 10) === 1 ? "1" : "0";
+        });
+        return st;
+      }
+      function stateUrl(st) {
+        return window.location.pathname + "?" + new URLSearchParams(st).toString();
+      }
+      // The view a navigation link (sidebar entry or tab) leads to.
+      function targetState(link) {
+        const st = Object.assign({}, state);
+        const d = link.dataset;
+        if (d.navFeed !== undefined) st.feed = d.navFeed;
+        if (d.navCategory !== undefined) st.category = d.navCategory;
+        if (d.navFilter !== undefined) st.filter_ = d.navFilter;
+        if (d.navToggle) st[d.navToggle] = st[d.navToggle] === "1" ? "0" : "1";
+        return st;
+      }
+      function toggleClasses(el, names, on) {
+        (names || "").split(" ").filter(Boolean).forEach(function (name) {
+          el.classList.toggle(name, on);
+        });
+      }
+
+      let state = readState(window.location.search);
+      let showFeedCol = {{ (not feed_id) | tojson }};
+      let currentFilter = state.filter_;
+      let navigating = false;
+      let generation = 0;
       const I18N = {
         markRead: {{ _('Mark this article as read') | tojson }},
         markUnread: {{ _('Mark this article as unread') | tojson }},
@@ -739,16 +787,104 @@
         return tr;
       }
 
+      // Bring the links, tabs, highlights and table header in line with the
+      // current view.
+      function syncChrome() {
+        document.querySelectorAll("a.nav-view").forEach(function (link) {
+          const d = link.dataset;
+          link.href = stateUrl(targetState(link));
+          if (d.navFilter !== undefined) {
+            link.classList.toggle("active", state.filter_ === d.navFilter);
+          }
+          if (d.navToggle) link.classList.toggle("active", state[d.navToggle] === "1");
+        });
+        document.querySelectorAll(".nav-mark").forEach(function (el) {
+          const d = el.dataset;
+          const active = d.markFeed !== undefined
+            ? state.feed === d.markFeed
+            : state.category === d.markCategory;
+          toggleClasses(el, d.markClass, active);
+          toggleClasses(el, d.unmarkClass, !active);
+        });
+        // read by static/js/articles.js
+        filtersEl.dataset.filter = state.filter_;
+        filtersEl.dataset.readLater = state.read_later;
+        feedHeader.classList.toggle("d-none", !showFeedCol);
+        const singleFeed = state.feed !== "0";
+        markFeedRead.classList.toggle("d-none", !singleFeed);
+        if (singleFeed) markFeedRead.action = markFeedRead.dataset.actionBase + state.feed;
+        markAllRead.classList.toggle("d-none", singleFeed || state.filter_ !== "unread");
+        markAllUnread.classList.toggle("d-none", singleFeed || state.filter_ !== "read");
+      }
+
+      async function fetchPage(st, offset) {
+        const params = new URLSearchParams(st);
+        params.set("offset", offset);
+        const resp = await fetch(endpoint + "?" + params.toString(), {
+          headers: { "Accept": "application/json" },
+        });
+        if (!resp.ok) throw new Error("Failed to load articles (" + resp.status + ")");
+        return resp.json();
+      }
+
+      // Display the list of articles of another view. Falls back on a regular
+      // page load if the list can not be retrieved.
+      async function showView(newState, pushHistory) {
+        const gen = ++generation;
+        const url = stateUrl(newState);
+        navigating = true;
+        listBox.classList.add("opacity-50");
+        try {
+          const data = await fetchPage(newState, 0);
+          if (gen !== generation) return; // another view was requested meanwhile
+          state = newState;
+          currentFilter = state.filter_;
+          showFeedCol = data.show_feed;
+          if (pushHistory) history.pushState(null, "", url);
+          const frag = document.createDocumentFragment();
+          data.articles.forEach(function (art) {
+            frag.appendChild(buildArticleRow(art));
+          });
+          tbody.replaceChildren(frag);
+          nextOffset = data.articles.length;
+          hasMore = data.has_more;
+          loading = false;
+          if (spinner) spinner.classList.add("d-none");
+          listBox.classList.toggle("d-none", data.articles.length === 0);
+          syncChrome();
+          if (scrollRoot) scrollRoot.scrollTop = 0;
+          else window.scrollTo(0, 0);
+          navigating = false;
+          listBox.classList.remove("opacity-50");
+          watchSentinel();
+        } catch (e) {
+          console.error(e);
+          if (gen === generation) window.location.assign(url);
+        }
+      }
+
+      document.addEventListener("click", function (event) {
+        if (event.defaultPrevented || event.button !== 0) return;
+        // let the browser open the link in a new tab or window
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest("a.nav-view");
+        if (!link) return;
+        event.preventDefault();
+        showView(targetState(link), true);
+      });
+      // Back and forward buttons of the browser.
+      window.addEventListener("popstate", function () {
+        showView(readState(window.location.search), false);
+      });
+
       async function loadMore() {
-        if (loading || !hasMore) return;
+        if (loading || navigating || !hasMore) return;
+        const gen = generation;
         loading = true;
         if (spinner) spinner.classList.remove("d-none");
         try {
-          const params = new URLSearchParams(window.location.search);
-          params.set("offset", nextOffset);
-          const resp = await fetch(endpoint + "?" + params.toString());
-          if (!resp.ok) throw new Error("Failed to load more articles");
-          const data = await resp.json();
+          const data = await fetchPage(state, nextOffset);
+          if (gen !== generation) return; // the view changed meanwhile
           const frag = document.createDocumentFragment();
           data.articles.forEach(function (art) {
             frag.appendChild(buildArticleRow(art));
@@ -758,28 +894,38 @@
           hasMore = data.has_more;
         } catch (e) {
           console.error(e);
-          hasMore = false; // stop trying after an error
+          if (gen === generation) hasMore = false; // stop trying after an error
         } finally {
-          loading = false;
-          if (spinner) spinner.classList.add("d-none");
-          if (!hasMore) {
-            sentinel.classList.add("d-none");
-            if (observer) observer.disconnect();
-          } else if (sentinelVisible()) {
-            // viewport not filled yet (sentinel stays intersecting, so the
-            // observer won't re-fire) — keep loading until it scrolls away.
-            loadMore();
+          if (gen === generation) {
+            loading = false;
+            if (spinner) spinner.classList.add("d-none");
+            if (!hasMore) {
+              sentinel.classList.add("d-none");
+              if (observer) observer.disconnect();
+            } else if (sentinelVisible()) {
+              // viewport not filled yet (sentinel stays intersecting, so the
+              // observer won't re-fire) — keep loading until it scrolls away.
+              loadMore();
+            }
           }
         }
       }
 
+      // (Re)start watching the end of the list to load the next page.
       let observer = null;
-      if (hasMore && "IntersectionObserver" in window) {
-        observer = new IntersectionObserver(function (entries) {
-          if (entries[0].isIntersecting) loadMore();
-        }, { root: scrollRoot, rootMargin: "300px" });
-        observer.observe(sentinel);
+      function watchSentinel() {
+        if (observer) observer.disconnect();
+        observer = null;
+        sentinel.classList.toggle("d-none", !hasMore);
+        if (hasMore && "IntersectionObserver" in window) {
+          observer = new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting) loadMore();
+          }, { root: scrollRoot, rootMargin: "300px" });
+          observer.observe(sentinel);
+        }
       }
+      syncChrome();
+      watchSentinel();
     }
   });
 </script>

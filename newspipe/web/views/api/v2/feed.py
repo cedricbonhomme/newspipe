@@ -1,11 +1,7 @@
-from flask import current_app
-from flask_restful import Api
-
-from newspipe.bootstrap import application
-from newspipe.bootstrap import csrf
 from newspipe.controllers.feed import DEFAULT_LIMIT
 from newspipe.controllers.feed import DEFAULT_MAX_ERROR
 from newspipe.controllers.feed import FeedController
+from newspipe.web.views.api.v2.common import api
 from newspipe.web.views.api.v2.common import PyAggAbstractResource
 from newspipe.web.views.api.v2.common import PyAggResourceExisting
 from newspipe.web.views.api.v2.common import PyAggResourceMulti
@@ -34,14 +30,14 @@ class FetchableFeedAPI(PyAggAbstractResource):
 
     @api_permission.require(http_exception=403)
     def get(self):
-        args = self.reqparse_args(right="read", allow_empty=True)
+        args = self.parse_args(right="read", allow_empty=True)
         result = [feed for feed in self.controller.list_fetchable(**args)]
         return result or None, 200 if result else 204
 
 
-api = Api(current_app, prefix=application.config["API_ROOT"], decorators=[csrf.exempt])
+ns = api.namespace("feeds", path="/", description="Feeds")
 
-api.add_resource(FeedNewAPI, "/feed", endpoint="feed_new.json")
-api.add_resource(FeedAPI, "/feed/<int:obj_id>", endpoint="feed.json")
-api.add_resource(FeedsAPI, "/feeds", endpoint="feeds.json")
-api.add_resource(FetchableFeedAPI, "/feeds/fetchable", endpoint="fetchable_feed.json")
+ns.add_resource(FeedNewAPI, "/feed", endpoint="feed_new")
+ns.add_resource(FeedAPI, "/feed/<int:obj_id>", endpoint="feed")
+ns.add_resource(FeedsAPI, "/feeds", endpoint="feeds")
+ns.add_resource(FetchableFeedAPI, "/feeds/fetchable", endpoint="fetchable_feed")

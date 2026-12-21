@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 # Number of articles loaded per page (initial render and infinite scroll).
 PER_PAGE = 50
+# Largest page the API accepts to return.
+MAX_PER_PAGE = 200
 
 
 @current_app.route("/")
@@ -78,7 +80,7 @@ def home():
     search_title = request.args.get("search_title", "off")
     search_content = request.args.get("search_content", "off")
 
-    # Only load the first page; the rest is fetched on demand via /home/articles.
+    # Only load the first page; the rest is fetched on demand through the API.
     articles = (
         art_contr.read_ordered(**filters)
         .options(defer(Article.content))
@@ -164,24 +166,21 @@ def _articles_filters(args):
     return filters, filter_, feed_id, category_id, liked, read_later
 
 
-@current_app.route("/home/articles")
-@login_required
-@jsonify
-def home_articles():
-    """Return a page of articles as JSON, used for infinite scrolling."""
+def articles_page(args):
+    """Return a page of the article list of the home page as a dict. Takes the
+    same arguments as the home page, plus "offset" and "limit". Exposed by the
+    API (/articles/home), and used to update the list without reloading the
+    page and for infinite scrolling."""
     art_contr = ArticleController(current_user.id)
-    filters, filter_, feed_id, _, _, _ = _articles_filters(request.args)
-
-    try:
-        offset = max(0, int(request.args.get("offset", 0)))
-    except (TypeError, ValueError):
-        offset = 0
+    filters, filter_, feed_id, _, _, _ = _articles_filters(args)
+    offset = max(0, int(args.get("offset", 0)))
+    limit = min(max(1, int(args.get("limit", PER_PAGE))), MAX_PER_PAGE)
 
     articles = (
         art_contr.read_ordered(**filters)
         .options(defer(Article.content))
         .offset(offset)
-        .limit(PER_PAGE)
+        .limit(limit)
         .all()
     )
 
@@ -214,7 +213,7 @@ def home_articles():
     return {
         "articles": items,
         "show_feed": feed_id == 0,
-        "has_more": len(articles) == PER_PAGE,
+        "has_more": len(articles) == limit,
     }
 
 

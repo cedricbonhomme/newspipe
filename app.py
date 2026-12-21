@@ -16,9 +16,6 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-from flask import g
-from flask_restful import Api
-
 from newspipe import commands
 from newspipe.bootstrap import application
 
@@ -33,8 +30,6 @@ def register_commands(app):
 
 
 with application.app_context():
-    g.api = Api(application, prefix="/api/v2.0")
-
     from newspipe.web import views
 
     application.register_blueprint(views.articles_bp)
@@ -49,6 +44,7 @@ with application.app_context():
     application.register_blueprint(views.bookmarks_bp)
     application.register_blueprint(views.bookmark_bp)
     application.register_blueprint(views.stats_bp)
+    application.register_blueprint(views.api_bp)
 
     register_commands(application)
 
