@@ -1,6 +1,31 @@
 Newspipe Changelog
 ==================
 
+## 12.5.0 (2026-12-21)
+
+### New
+
+- [home] Selecting a feed, a category or a filter tab (All, Read, Unread, Liked, Read later) now only reloads the list of articles instead of the whole page. The URL is kept in sync, so views can still be bookmarked and the back and forward buttons of the browser work. A regular page load is used as a fallback.
+- [api] New endpoint `GET /api/v2.0/articles/home`: a page of the list of articles of the home page, with the same parameters as the home page plus `offset` and `limit`. It replaces the internal `/home/articles` route and also serves the infinite scroll.
+- [api] Interactive documentation (Swagger UI) at `/api/v2.0/` and specification at `/api/v2.0/swagger.json`.
+- [history] Chart of the feed subscriptions over time, per year or per month, with a switch between new subscriptions and the cumulative total. Clicking a period lists the feeds subscribed during it.
+
+### Improvements
+
+- [api] The API now uses Flask-RESTX instead of Flask-RESTful. The URLs are unchanged.
+- [api] Lists (`/articles`, `/feeds`, `/categories`) accept `offset`, and `order_by` takes an attribute name (prefixed with `-` for a descending order). 403 errors are returned as JSON.
+- [feeds] Revamped the feeds table: filters by title or site, category and status (active, with errors, disabled, auto-disabled) with per-status counts, kept in the query string; new columns for the last retrieval, the last article and a status badge; reactivate action for auto-disabled feeds.
+- [feeds] The inactive feeds page is merged into the feeds table as a "No article for..." filter. `/feeds/inactives` redirects to `/feeds/?inactive=N`, and the Inactive entry is removed from the Feeds menu.
+- Updated the French and German translations.
+
+### Fixes
+
+- [api] `GET /api/v2.0/articles` returned an internal server error for non admin users.
+- [api] `order_by` returned an internal server error.
+- [api] Listing without any argument returned a 415 error, `limit` sent in a JSON payload was ignored, and boolean filters sent in the query string never matched.
+- [feeds] Resetting the errors of an auto-disabled feed now also re-enables it.
+
+
 ## 12.4.1 (2026-12-12)
 
 ### New
