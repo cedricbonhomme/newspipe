@@ -39,10 +39,12 @@ def list_():
 @login_required_if("PROTECT_USER_PAGES")
 def get(category_id=0):
     """
-    Display public feeds of a category.
+    Display public feeds of a category if the profile of the owner is also
+    public. The owner always has access to it.
     """
     category = CategoryController().get(id=category_id)
-    if not category:
+    is_owner = current_user.is_authenticated and current_user.id == category.user_id
+    if not is_owner and not category.user.is_public_profile:
         return abort(404)
     filters = {}
     filters["private"] = False

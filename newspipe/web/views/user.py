@@ -71,7 +71,7 @@ def user_stream(nickname=None):
         return redirect(url_for("user.profile"))
 
     category_id = int(request.args.get("category_id", 0))
-    category = CategoryController().read(id=category_id).first()
+    category = CategoryController(user.id).read(id=category_id).first()
 
     # Load the public feeds
     filters = {}
