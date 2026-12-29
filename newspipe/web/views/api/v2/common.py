@@ -18,11 +18,16 @@
 #     DELETE resources
 #         -> to delete several
 import logging
+from datetime import datetime
 from functools import wraps
 
 from flask import Blueprint
+from flask import current_app
+from flask import g
 from flask import request
 from flask_login import current_user
+from flask_principal import Identity
+from flask_principal import identity_loaded
 from flask_restx import Api
 from flask_restx import Resource
 from werkzeug.exceptions import BadRequest
@@ -36,7 +41,6 @@ from newspipe.controllers import UserController
 from newspipe.web.views.common import admin_permission
 from newspipe.web.views.common import api_permission
 from newspipe.web.views.common import jsonify
-from newspipe.web.views.common import login_user_bundle
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +57,8 @@ api = Api(
     version="2.0",
     title="Newspipe API",
     description="Manage the articles, feeds and categories of a Newspipe user. "
-    "Authenticate with HTTP Basic or with the session cookie of the web interface.",
+    "Authenticate with HTTP Basic or with the session cookie of the web interface. "
+    "HTTP Basic is refused to users with two-factor authentication enabled.",
     authorizations={"basicAuth": {"type": "basic"}},
     security="basicAuth",
 )
@@ -61,6 +66,19 @@ api = Api(
 csrf.exempt(api_bp)
 
 TRUE_VALUES = {"1", "true", "on", "yes"}
+
+
+def authenticate_request(user):
+    """Authenticate the user for the current request only.
+
+    No session is opened: a password sent to the API must not be exchanged for
+    a session cookie, which gives access to the whole web interface.
+    """
+    current_app.login_manager._update_request_context_with_user(user)
+    g.identity = Identity(user.id)
+    # grants the roles (admin, api) of the user to the identity
+    identity_loaded.send(current_app._get_current_object(), identity=g.identity)
+    UserController(user.id).update({"id": user.id}, {"last_seen": datetime.utcnow()})
 
 
 def authenticate(func):
@@ -76,7 +94,13 @@ def authenticate(func):
                 raise Forbidden("Couldn't authenticate your user")
             if not user.is_active:
                 raise Forbidden("User is deactivated")
-            login_user_bundle(user)
+            if user.totp_enabled:
+                # The password alone must not be enough.
+                raise Forbidden(
+                    "Two-factor authentication is enabled: use the session "
+                    "cookie of the web interface"
+                )
+            authenticate_request(user)
         if current_user.is_authenticated:
             return func(*args, **kwargs)
         raise Unauthorized()
