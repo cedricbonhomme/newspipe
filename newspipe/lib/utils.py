@@ -1,6 +1,7 @@
 import logging
 import re
-import time
+import socket
+import threading
 import types
 from hashlib import md5
 from urllib.parse import parse_qs
@@ -164,6 +165,55 @@ def remove_utm_parameters(url: str) -> str:
 _MAX_REDIRECTS = 10
 
 
+class _Deadline:
+    """Interrupt the connections of a request which takes too long.
+
+    The timeout of requests only applies to each read: a server sending a few
+    bytes from time to time, in the headers or in the body, keeps the
+    connection open forever. Shutting the socket down also ends a read which
+    is in progress.
+    """
+
+    def __init__(self, seconds):
+        self.expired = False
+        self._sockets = []
+        self._lock = threading.Lock()
+        self._timer = threading.Timer(seconds, self._expire)
+        self._timer.daemon = True
+
+    def __enter__(self):
+        self._timer.start()
+        return self
+
+    def __exit__(self, *exc_info):
+        self._timer.cancel()
+        with self._lock:
+            for sock in self._sockets:
+                sock.close()
+            self._sockets.clear()
+
+    def watch(self, sock):
+        # A duplicate stays usable once the original is wrapped for TLS.
+        duplicate = sock.dup()
+        with self._lock:
+            self._sockets.append(duplicate)
+            if self.expired:
+                self._shutdown(duplicate)
+
+    def _expire(self):
+        with self._lock:
+            self.expired = True
+            for sock in self._sockets:
+                self._shutdown(sock)
+
+    @staticmethod
+    def _shutdown(sock):
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass  # already closed by the server
+
+
 class _PinnedIPHTTPConnection(urllib3.connection.HTTPConnection):
     """Connect to a pre-validated IP instead of resolving the hostname again.
 
@@ -174,11 +224,18 @@ class _PinnedIPHTTPConnection(urllib3.connection.HTTPConnection):
     connection without altering anything the peer gets to see.
     """
 
-    def __init__(self, *args, pinned_ip=None, **kwargs):
+    def __init__(self, *args, pinned_ip=None, deadline=None, **kwargs):
         self.pinned_ip = pinned_ip
+        self.deadline = deadline
         super().__init__(*args, **kwargs)
 
     def _new_conn(self):
+        sock = self._connect()
+        if self.deadline:
+            self.deadline.watch(sock)
+        return sock
+
+    def _connect(self):
         if not self.pinned_ip:
             return super()._new_conn()
         hostname = self._dns_host
@@ -217,22 +274,25 @@ class _PinnedIPPoolManager(urllib3.PoolManager):
     namedtuple, so an unknown keyword there is rejected outright.
     """
 
-    def __init__(self, pinned_ip, *args, **kwargs):
+    def __init__(self, pinned_ip, deadline, *args, **kwargs):
         self.pinned_ip = pinned_ip
+        self.deadline = deadline
         super().__init__(*args, **kwargs)
         self.pool_classes_by_scheme = _PINNED_IP_POOL_CLASSES
 
     def _new_pool(self, scheme, host, port, request_context=None):
         pool = super()._new_pool(scheme, host, port, request_context)
         pool.conn_kw["pinned_ip"] = self.pinned_ip
+        pool.conn_kw["deadline"] = self.deadline
         return pool
 
 
 class _PinnedIPAdapter(requests.adapters.HTTPAdapter):
     """Transport adapter whose connections all target ``pinned_ip``."""
 
-    def __init__(self, pinned_ip, **kwargs):
+    def __init__(self, pinned_ip, deadline, **kwargs):
         self._pinned_ip = pinned_ip
+        self._deadline = deadline
         super().__init__(**kwargs)
 
     def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
@@ -241,6 +301,7 @@ class _PinnedIPAdapter(requests.adapters.HTTPAdapter):
         self._pool_block = block
         self.poolmanager = _PinnedIPPoolManager(
             self._pinned_ip,
+            self._deadline,
             num_pools=connections,
             maxsize=maxsize,
             block=block,
@@ -253,14 +314,7 @@ class ResponseTooLargeError(requests.exceptions.RequestException):
 
 
 def _read_body(response, max_size, truncate):
-    """Read the body of a streamed response within a size and a time limit.
-
-    The timeout of requests only applies between two reads: a server sending a
-    few bytes from time to time would keep the connection open forever.
-    ``read1`` returns what is available instead of waiting for a full buffer,
-    so the deadline is checked however slow the server is.
-    """
-    deadline = time.monotonic() + application.config["CRAWLER_TIMEOUT"]
+    """Read the decompressed body of a streamed response up to a size limit."""
     body = bytearray()
     try:
         while len(body) <= max_size:
@@ -268,10 +322,6 @@ def _read_body(response, max_size, truncate):
             if not chunk:
                 return bytes(body)
             body += chunk
-            if time.monotonic() > deadline:
-                raise requests.exceptions.ReadTimeout(
-                    f"Response of {response.url} not received in time."
-                )
     except urllib3.exceptions.HTTPError as error:
         raise requests.exceptions.ConnectionError(error) from error
     if truncate:
@@ -292,15 +342,15 @@ class _NoRedirectSession(requests.Session):
         return None
 
 
-def _get_pinned(url, ip, max_size, truncate, **request_kwargs):
+def _get_pinned(url, ip, deadline, max_size, truncate, **request_kwargs):
     """GET ``url``, connecting only to ``ip``."""
     with _NoRedirectSession() as session:
         # Environment proxies would route the request through a resolver we do
         # not control, silently defeating the pin. Newspipe never crawls
         # through a proxy, so opt out of them entirely.
         session.trust_env = False
-        session.mount("http://", _PinnedIPAdapter(ip))
-        session.mount("https://", _PinnedIPAdapter(ip))
+        session.mount("http://", _PinnedIPAdapter(ip, deadline))
+        session.mount("https://", _PinnedIPAdapter(ip, deadline))
         with session.get(url, stream=True, **request_kwargs) as response:
             # The body of a redirect is of no use.
             response._content = (
@@ -317,10 +367,30 @@ def newspipe_get(url, max_size=None, truncate=False, **kwargs):
     against unbounded responses.
 
     A body larger than ``max_size`` (default: ``CRAWLER_MAX_FEED_SIZE``) raises
-    ResponseTooLargeError, or is cut at this size if ``truncate`` is set.
+    ResponseTooLargeError, or is cut at this size if ``truncate`` is set. The
+    whole request, redirects included, has to end within ``CRAWLER_TIMEOUT``.
     """
     if max_size is None:
         max_size = application.config.get("CRAWLER_MAX_FEED_SIZE", 10 * 1024 * 1024)
+    with _Deadline(application.config["CRAWLER_TIMEOUT"]) as deadline:
+        try:
+            response = _follow_redirects(url, deadline, max_size, truncate, **kwargs)
+        except requests.exceptions.RequestException as error:
+            if not deadline.expired:
+                raise
+            raise requests.exceptions.ReadTimeout(
+                f"Response of {url} not received in time."
+            ) from error
+        if deadline.expired:
+            # An interrupted body can look like a complete one.
+            raise requests.exceptions.ReadTimeout(
+                f"Response of {url} not received in time."
+            )
+        return response
+
+
+def _follow_redirects(url, deadline, max_size, truncate, **kwargs):
+    """GET ``url`` and validate every redirect before following it."""
     ip = resolve_validated_ip(url)
     request_kwargs = {
         "verify": False,
@@ -330,7 +400,7 @@ def newspipe_get(url, max_size=None, truncate=False, **kwargs):
     request_kwargs.update(kwargs)
     request_kwargs["allow_redirects"] = False
 
-    response = _get_pinned(url, ip, max_size, truncate, **request_kwargs)
+    response = _get_pinned(url, ip, deadline, max_size, truncate, **request_kwargs)
     for _ in range(_MAX_REDIRECTS):
         if not (response.is_redirect or response.is_permanent_redirect):
             break
@@ -339,7 +409,7 @@ def newspipe_get(url, max_size=None, truncate=False, **kwargs):
             break
         url = urljoin(response.url, location)
         ip = resolve_validated_ip(url)
-        response = _get_pinned(url, ip, max_size, truncate, **request_kwargs)
+        response = _get_pinned(url, ip, deadline, max_size, truncate, **request_kwargs)
     return response
 
 

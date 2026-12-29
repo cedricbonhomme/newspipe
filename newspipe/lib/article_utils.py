@@ -1,3 +1,4 @@
+import asyncio
 import html
 import logging
 import time
@@ -122,16 +123,24 @@ async def get_article_details(entry, fetch=True):
     ):
         try:
             # resolves URL behind proxies (like feedproxy.google.com)
-            response = newspipe_get(
-                article_link, timeout=5, max_size=MAX_PAGE_SIZE, truncate=True
+            response = await asyncio.to_thread(
+                newspipe_get,
+                article_link,
+                timeout=5,
+                max_size=MAX_PAGE_SIZE,
+                truncate=True,
             )
         except MissingSchema:
             split, failed = urlsplit(article_link), False
             for scheme in "https", "http":
                 try:
                     new_link = urlunsplit(SplitResult(scheme, *split[1:]))
-                    response = newspipe_get(
-                        new_link, timeout=5, max_size=MAX_PAGE_SIZE, truncate=True
+                    response = await asyncio.to_thread(
+                        newspipe_get,
+                        new_link,
+                        timeout=5,
+                        max_size=MAX_PAGE_SIZE,
+                        truncate=True,
                     )
                 except Exception:
                     failed = True
