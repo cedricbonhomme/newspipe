@@ -1,6 +1,24 @@
 Newspipe Changelog
 ==================
 
+## 12.5.1 (2026-12-29)
+
+This release only contains security fixes. Upgrading is recommended, in particular if you use one of the example configuration files: see the first item.
+
+This version has a new dependency (`regex`): run `poetry install` when upgrading.
+
+### Security
+
+- The `SECRET_KEY` of the example configuration files is public, and could be used to forge the session of any user on the instances which kept it. If the key is missing or is a published one, a random key is now generated at the first start and stored in `instance/secret_key`, and the users of these instances have to sign in again. [ae7f407b]
+- Two-factor authentication could be bypassed through the API. HTTP Basic authentication is now refused to the users who enabled two-factor authentication, and no longer opens a session: API clients have to send the credentials with every request. [3ee31a27]
+- Stored XSS through the icons of the feeds: an SVG icon could run scripts when its address was opened directly. [5fd78039]
+- The categories, and their feeds not marked as private, were accessible even when the profile of their owner is not public. [9deeb1c1]
+- Any user could add tags to the bookmarks of other users. [581e2dbc]
+- The login page could redirect to another site after the login. [9e25db8a]
+- A regular expression used as a filter could block the crawler. The time spent by the filters is now limited. [c996e438]
+- The size and the duration of the downloads (sites, icons and pages of the articles) are now limited. The maximum size of an icon can be changed with the new `CRAWLER_MAX_ICON_SIZE` setting (1 MiB by default). [84827148] [58365532]
+
+
 ## 12.5.0 (2026-12-21)
 
 ### New
