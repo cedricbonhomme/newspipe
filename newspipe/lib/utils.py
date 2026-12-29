@@ -1,5 +1,6 @@
 import logging
 import re
+import time
 import types
 from hashlib import md5
 from urllib.parse import parse_qs
@@ -61,6 +62,10 @@ def rebuild_url(url, base_split):
     return urlunsplit(new_split)
 
 
+def max_icon_size():
+    return application.config.get("CRAWLER_MAX_ICON_SIZE", 1024 * 1024)
+
+
 def try_get_icon_url(url, *splits):
     for split in splits:
         if split is None:
@@ -69,7 +74,7 @@ def try_get_icon_url(url, *splits):
         response = None
         # if html in content-type, we assume it's a fancy 404 page
         try:
-            response = newspipe_get(rb_url)
+            response = newspipe_get(rb_url, max_size=max_icon_size())
             content_type = response.headers.get("content-type", "")
         except Exception:
             pass
@@ -243,19 +248,79 @@ class _PinnedIPAdapter(requests.adapters.HTTPAdapter):
         )
 
 
-def _get_pinned(url, ip, **request_kwargs):
+class ResponseTooLargeError(requests.exceptions.RequestException):
+    """Raised when a response body exceeds the size limit."""
+
+
+def _read_body(response, max_size, truncate):
+    """Read the body of a streamed response within a size and a time limit.
+
+    The timeout of requests only applies between two reads: a server sending a
+    few bytes from time to time would keep the connection open forever.
+    ``read1`` returns what is available instead of waiting for a full buffer,
+    so the deadline is checked however slow the server is.
+    """
+    deadline = time.monotonic() + application.config["CRAWLER_TIMEOUT"]
+    body = bytearray()
+    try:
+        while len(body) <= max_size:
+            chunk = response.raw.read1(64 * 1024, decode_content=True)
+            if not chunk:
+                return bytes(body)
+            body += chunk
+            if time.monotonic() > deadline:
+                raise requests.exceptions.ReadTimeout(
+                    f"Response of {response.url} not received in time."
+                )
+    except urllib3.exceptions.HTTPError as error:
+        raise requests.exceptions.ConnectionError(error) from error
+    if truncate:
+        return bytes(body[:max_size])
+    raise ResponseTooLargeError(
+        f"Response of {response.url} exceeds the {max_size} byte limit."
+    )
+
+
+class _NoRedirectSession(requests.Session):
+    """Session leaving the redirects to ``newspipe_get``.
+
+    Even with ``allow_redirects=False``, requests prepares the next request of
+    a redirect, and reads its whole body, without any limit, to do so.
+    """
+
+    def get_redirect_target(self, resp):
+        return None
+
+
+def _get_pinned(url, ip, max_size, truncate, **request_kwargs):
     """GET ``url``, connecting only to ``ip``."""
-    with requests.Session() as session:
+    with _NoRedirectSession() as session:
         # Environment proxies would route the request through a resolver we do
         # not control, silently defeating the pin. Newspipe never crawls
         # through a proxy, so opt out of them entirely.
         session.trust_env = False
         session.mount("http://", _PinnedIPAdapter(ip))
         session.mount("https://", _PinnedIPAdapter(ip))
-        return session.get(url, **request_kwargs)
+        with session.get(url, stream=True, **request_kwargs) as response:
+            # The body of a redirect is of no use.
+            response._content = (
+                b""
+                if response.is_redirect
+                else _read_body(response, max_size, truncate)
+            )
+            response._content_consumed = True
+            return response
 
 
-def newspipe_get(url, **kwargs):
+def newspipe_get(url, max_size=None, truncate=False, **kwargs):
+    """GET ``url``, following the redirects, with protections against SSRF and
+    against unbounded responses.
+
+    A body larger than ``max_size`` (default: ``CRAWLER_MAX_FEED_SIZE``) raises
+    ResponseTooLargeError, or is cut at this size if ``truncate`` is set.
+    """
+    if max_size is None:
+        max_size = application.config.get("CRAWLER_MAX_FEED_SIZE", 10 * 1024 * 1024)
     ip = resolve_validated_ip(url)
     request_kwargs = {
         "verify": False,
@@ -265,7 +330,7 @@ def newspipe_get(url, **kwargs):
     request_kwargs.update(kwargs)
     request_kwargs["allow_redirects"] = False
 
-    response = _get_pinned(url, ip, **request_kwargs)
+    response = _get_pinned(url, ip, max_size, truncate, **request_kwargs)
     for _ in range(_MAX_REDIRECTS):
         if not (response.is_redirect or response.is_permanent_redirect):
             break
@@ -274,7 +339,7 @@ def newspipe_get(url, **kwargs):
             break
         url = urljoin(response.url, location)
         ip = resolve_validated_ip(url)
-        response = _get_pinned(url, ip, **request_kwargs)
+        response = _get_pinned(url, ip, max_size, truncate, **request_kwargs)
     return response
 
 

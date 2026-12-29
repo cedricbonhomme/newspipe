@@ -107,9 +107,13 @@ CRAWLER_TIMEOUT = 30
 CRAWLER_RESOLVE_ARTICLE_URL = False
 # Maximum number of feeds fetched concurrently.
 CRAWLER_MAX_CONCURRENCY = 10
-# Maximum feed body size accepted by the crawler, in bytes (default 10 MiB).
+# Maximum size of a feed or of a web page accepted by the crawler, in bytes
+# (default 10 MiB).
 # Larger responses are rejected to avoid exhausting memory.
 CRAWLER_MAX_FEED_SIZE = 10 * 1024 * 1024
+# Maximum size of the icon of a feed, in bytes (default 1 MiB). Icons are
+# stored in the database.
+CRAWLER_MAX_ICON_SIZE = 1024 * 1024
 FEED_REFRESH_INTERVAL = 0
 # Number of errors after which a feed is automatically disabled.
 DEFAULT_MAX_ERROR = 6

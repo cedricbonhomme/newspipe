@@ -24,6 +24,9 @@ from newspipe.lib.utils import newspipe_get
 logger = logging.getLogger(__name__)
 PROCESSED_DATE_KEYS = {"published", "created", "updated"}
 HTML_CONTENT_TYPES = {"text/html", "application/xhtml+xml"}
+# Only the final URL and the title of the page of an article are used, and the
+# link can lead to a large file (podcast, PDF...): do not download all of it.
+MAX_PAGE_SIZE = 1024 * 1024
 
 
 def _content_richness(content):
@@ -119,13 +122,17 @@ async def get_article_details(entry, fetch=True):
     ):
         try:
             # resolves URL behind proxies (like feedproxy.google.com)
-            response = newspipe_get(article_link, timeout=5)
+            response = newspipe_get(
+                article_link, timeout=5, max_size=MAX_PAGE_SIZE, truncate=True
+            )
         except MissingSchema:
             split, failed = urlsplit(article_link), False
             for scheme in "https", "http":
                 try:
                     new_link = urlunsplit(SplitResult(scheme, *split[1:]))
-                    response = newspipe_get(new_link, timeout=5)
+                    response = newspipe_get(
+                        new_link, timeout=5, max_size=MAX_PAGE_SIZE, truncate=True
+                    )
                 except Exception:
                     failed = True
                     continue

@@ -3,6 +3,7 @@ import base64
 import requests
 
 from .abstract import AbstractController
+from newspipe.lib.utils import max_icon_size
 from newspipe.lib.utils import newspipe_get
 from newspipe.models import Icon
 
@@ -14,7 +15,7 @@ class IconController(AbstractController):
     def _build_from_url(self, attrs):
         if "url" in attrs and "content" not in attrs:
             try:
-                resp = newspipe_get(attrs["url"], timeout=5)
+                resp = newspipe_get(attrs["url"], timeout=5, max_size=max_icon_size())
                 attrs.update(
                     {
                         "url": resp.url,
@@ -22,7 +23,7 @@ class IconController(AbstractController):
                         "content": base64.b64encode(resp.content).decode("utf8"),
                     }
                 )
-            except requests.exceptions.ConnectionError:
+            except requests.exceptions.RequestException:
                 pass
         return attrs
 
