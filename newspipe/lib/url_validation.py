@@ -66,18 +66,25 @@ def _check_hostname(hostname):
 
     for _family, _type, _proto, _canonname, sockaddr in addrinfos:
         ip = ipaddress.ip_address(sockaddr[0])
-        if _is_blocked_ip(ip):
+        if is_blocked_ip(ip):
             raise SSRFError(f"URL resolves to a blocked IP address ({ip}).")
 
     return addrinfos[0][4][0]
 
 
-def _is_blocked_ip(ip):
-    """Return True if the IP falls in a blocked range."""
+def is_blocked_ip(ip):
+    """Return True if the IP falls in a blocked range.
+
+    ``is_global`` is needed in addition to ``is_private``: both are False for
+    the shared address space 100.64.0.0/10 (RFC 6598), used by carrier-grade
+    NAT, Tailscale and the metadata service of some cloud providers.
+    """
     return (
-        ip.is_private
+        not ip.is_global
+        or ip.is_private
         or ip.is_loopback
         or ip.is_link_local
+        or getattr(ip, "is_site_local", False)  # IPv6 only
         or ip.is_multicast
         or ip.is_reserved
         or ip.is_unspecified

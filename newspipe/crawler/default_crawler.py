@@ -26,8 +26,10 @@ __license__ = "AGPLv3"
 
 import asyncio
 import io
+import ipaddress
 import logging
 import os
+import socket
 from datetime import datetime, timedelta, timezone
 
 import aiohttp
@@ -38,7 +40,7 @@ from newspipe.bootstrap import application, db
 from newspipe.controllers import ArticleController, FeedController
 from newspipe.lib.article_utils import construct_article, extract_id
 from newspipe.lib.feed_utils import construct_feed_from, is_parsing_ok
-from newspipe.lib.url_validation import SSRFError, validate_url
+from newspipe.lib.url_validation import SSRFError, is_blocked_ip, validate_url
 
 # from newspipe.lib.utils import newspipe_get
 
@@ -129,6 +131,24 @@ MAX_SSRF_REDIRECTS = 5
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 
+class SSRFGuardedResolver(aiohttp.ThreadedResolver):
+    """Resolver refusing the hostnames which resolve to an internal address.
+
+    aiohttp connects to the addresses returned here, so the addresses that are
+    checked are the ones that are used. Checking the URL beforehand is not
+    enough: aiohttp resolves the hostname again, and an attacker-controlled DNS
+    record can give another answer the second time (DNS rebinding).
+    """
+
+    async def resolve(self, host, port=0, family=socket.AF_INET):
+        results = await super().resolve(host, port, family)
+        for result in results:
+            ip = ipaddress.ip_address(result["host"])
+            if is_blocked_ip(ip):
+                raise SSRFError(f"{host} resolves to a blocked IP address ({ip}).")
+        return results
+
+
 async def ssrf_guarded_get(session, url, **kwargs):
     """GET ``url`` while enforcing SSRF validation on the initial URL and on
     every redirect hop.
@@ -138,6 +158,10 @@ async def ssrf_guarded_get(session, url, **kwargs):
     disable that and follow redirects ourselves, re-running ``validate_url``
     before each request. ``validate_url`` performs blocking DNS resolution, so
     it runs in a worker thread to avoid stalling the event loop.
+
+    ``session`` has to use ``SSRFGuardedResolver``, which protects against DNS
+    rebinding. ``validate_url`` is still required: aiohttp does not call the
+    resolver when the host of the URL is an IP address.
 
     Returns an open aiohttp response positioned on a non-redirect status; the
     caller is responsible for releasing it (e.g. via ``async with``).
@@ -373,7 +397,8 @@ async def retrieve_feed(queue, users, feed_id=None, num_workers=1):
         )
     }
 
-    async with aiohttp.ClientSession(headers=headers) as session:
+    connector = aiohttp.TCPConnector(resolver=SSRFGuardedResolver())
+    async with aiohttp.ClientSession(headers=headers, connector=connector) as session:
         tasks = []
 
         for user in users:

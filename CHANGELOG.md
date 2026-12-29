@@ -1,6 +1,15 @@
 Newspipe Changelog
 ==================
 
+## Unreleased
+
+### Security
+
+- Hardened the SSRF guard. Reported by Peter Wilfahrt ([@p-w](https://github.com/p-w)).
+  - The crawler now checks the IP addresses it actually connects to when fetching the feeds, which closes a DNS-rebinding window. Contrary to what was announced in 12.2.2, only the other downloads (feed creation, icons and pages of the articles) were protected.
+  - The shared address space `100.64.0.0/10` (carrier-grade NAT, Tailscale, metadata service of some cloud providers) is now blocked, as well as the deprecated IPv6 site-local range `fec0::/10`. If you follow feeds hosted on such addresses, they can no longer be retrieved.
+
+
 ## 12.5.1 (2026-12-29)
 
 This release only contains security fixes. Upgrading is recommended, in particular if you use one of the example configuration files: see the first item.
@@ -140,7 +149,7 @@ This version has a new dependency (`regex`): run `poetry install` when upgrading
 
 - Fixed an open redirect in `safe_redirect_url()`: the same-site check was inverted, so `?next=https://evil.example` sent authenticated users off-site. Redirect targets are now resolved against the request host and only accepted when they land on an http(s) URL on the very same host.
 - The feed URL fetcher (`construct_feed_from`) now goes through `newspipe_get` and validates every redirect hop, closing the remaining SSRF gap left open by the GHSA-4vg7-v5pw-w67p fix.
-- Closed the DNS-rebinding window of the SSRF guard: the crawler and the feed importer now connect to the exact IP address that was validated (TLS verification, SNI and the Host header still use the real hostname), and no longer honour environment proxies.
+- Closed the DNS-rebinding window of the SSRF guard: the downloads made through `newspipe_get` (feed creation, icons and pages of the articles) now connect to the exact IP address that was validated (TLS verification, SNI and the Host header still use the real hostname), and no longer honour environment proxies. The retrieval of the feeds by the crawler was not covered, see the first release following 12.5.1.
 - Imported OPML files are now parsed with a hardened XML parser (entity resolution, DTD loading and network access disabled).
 - Capped the size of uploaded OPML files with the new `OPML_MAX_SIZE` setting (5 MiB by default).
 
