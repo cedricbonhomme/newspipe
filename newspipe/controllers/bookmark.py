@@ -19,6 +19,9 @@ class BookmarkController(AbstractController):
         return super().read(**filters).order_by(Bookmark.time.desc())
 
     def update(self, filters, attrs):
+        # Raises NotFound unless the bookmark belongs to the user: the tags are
+        # attached by id, before the bookmark itself is updated.
+        self.get(id=filters["id"])
         BookmarkTagController(self.user_id).read(
             **{"bookmark_id": filters["id"]}
         ).delete()
