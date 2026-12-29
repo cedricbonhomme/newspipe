@@ -70,6 +70,9 @@ flask db_create
 flask db_init
 ```
 
+The key signing the session cookies is generated at the first start and stored in
+`instance/secret_key`. Keep it private, or set `SECRET_KEY` in your configuration file.
+
 For production, serve Newspipe with [Gunicorn](https://gunicorn.org) or `mod_wsgi`.
 
 ### 🔄 Updates and migrations

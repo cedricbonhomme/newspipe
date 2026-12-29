@@ -23,7 +23,11 @@ SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.join(_INSTANCE_DIR, "newspipe.d
 SQLALCHEMY_TRACK_MODIFICATIONS = False
 
 # Security
-SECRET_KEY = "LCx3BchmHRxFzkEv4BqQJyeXRLXenf"
+# Signs the session cookies: whoever knows it can sign in as any user. When not
+# set, a random key is generated at the first start and stored in
+# instance/secret_key. To set your own:
+# python -c "import secrets; print(secrets.token_urlsafe(48))"
+# SECRET_KEY = ""
 SECURITY_PASSWORD_SALT = "L8gTsyrpRQEF8jNWQPyvRfv7U5kJkD"
 CONTENT_SECURITY_POLICY = {
     "default-src": "'self'",

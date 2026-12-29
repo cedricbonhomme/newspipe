@@ -30,4 +30,5 @@ node_modules
 newspipe/static/npm_components
 contrib/crawler-user-agents.json
 instance/production.py
+instance/secret_key*
 *.wsgi

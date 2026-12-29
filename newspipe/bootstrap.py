@@ -3,6 +3,7 @@ import calendar
 import locale
 import logging
 import os
+import secrets
 
 from flask import Flask
 from flask import g
@@ -57,6 +58,58 @@ def set_logging(
         logger.setLevel(log_level)
 
 
+# Keys published in the example configuration files of previous versions: anyone
+# can sign a session cookie with them.
+PUBLIC_SECRET_KEYS = {
+    "LCx3BchmHRxFzkEv4BqQJyeXRLXenf",
+    "a secret only you know",
+}
+
+
+def load_secret_key(path):
+    """Return the secret key stored in path, generated on the first call."""
+    if not os.path.exists(path):
+        # Several workers can start at the same time: write the key aside, then
+        # link it so that only one wins and nobody reads a partial file.
+        tmp_path = f"{path}.{secrets.token_hex(8)}"
+        fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w") as key_file:
+                key_file.write(secrets.token_urlsafe(48))
+            os.link(tmp_path, path)
+        except FileExistsError:
+            pass
+        finally:
+            os.unlink(tmp_path)
+    with open(path) as key_file:
+        key = key_file.read().strip()
+    if not key:
+        raise RuntimeError(f"The secret key file {path} is empty.")
+    return key
+
+
+def ensure_secret_key(app):
+    """Never run with a missing or publicly known SECRET_KEY: use a key
+    generated for this instance instead."""
+    secret_key = app.config.get("SECRET_KEY")
+    if secret_key and secret_key not in PUBLIC_SECRET_KEYS:
+        return
+    path = os.path.join(app.instance_path, "secret_key")
+    if secret_key:
+        logging.getLogger("bootstrap").warning(
+            "SECRET_KEY is a publicly known example value: ignoring it and "
+            "using the key stored in %s. Remove it from the configuration.",
+            path,
+        )
+    try:
+        app.config["SECRET_KEY"] = load_secret_key(path)
+    except OSError as error:
+        raise RuntimeError(
+            f"Unable to store a generated secret key ({error}). Set SECRET_KEY "
+            "to a random value in the configuration file."
+        ) from error
+
+
 class ReverseProxied:
     def __init__(self, app, script_name):
         self.app = app
@@ -86,6 +139,8 @@ else:
 set_logging(
     application.config["LOG_PATH"], debug=application.config.get("DEBUG", False)
 )
+
+ensure_secret_key(application)
 
 _prefix = ""
 if "PREFIX" in application.config:
