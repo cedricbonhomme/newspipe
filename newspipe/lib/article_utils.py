@@ -1,6 +1,7 @@
 import html
 import logging
-import re
+import time
+from collections import Counter
 from datetime import datetime
 from datetime import timezone
 from enum import Enum
@@ -9,6 +10,7 @@ from urllib.parse import urlsplit
 from urllib.parse import urlunsplit
 
 import dateutil.parser
+import regex
 from bs4 import BeautifulSoup
 from bs4 import SoupStrainer
 from dateutil.parser._parser import ParserError
@@ -171,6 +173,40 @@ class FiltersTrigger(Enum):
     NO_MATCH = "no match"
 
 
+# The patterns of the regex filters are written by the users and matched against
+# titles written by the publishers of the feeds: some combinations take an
+# exponential time and would stall the crawler for everybody.
+REGEX_TIMEOUT = 0.1  # seconds, for a single match
+REGEX_BUDGET = 5  # seconds, for all the matches of a user in this process
+REGEX_MAX_LENGTH = 10000  # compiling a pattern is not subject to the timeout
+_regex_time: Counter = Counter()  # seconds spent, by user id
+
+
+def match_regex(pattern, title, user_id=None):
+    """Match title against the pattern of a user within the time limits.
+
+    Returns None when the pattern could not be evaluated (invalid, too slow or
+    budget of the user exhausted), which is not the same as not matching.
+    """
+    remaining = REGEX_BUDGET - _regex_time[user_id]
+    if remaining <= 0 or len(pattern) > REGEX_MAX_LENGTH:
+        return None
+    start = time.monotonic()
+    try:
+        timeout = min(REGEX_TIMEOUT, remaining)
+        return regex.match(pattern, title, timeout=timeout) is not None
+    except (regex.error, TimeoutError) as error:
+        logger.warning(
+            "Ignoring the regex filter %r of user %s: %s",
+            pattern[:100],
+            user_id,
+            error or "timeout",
+        )
+        return None
+    finally:
+        _regex_time[user_id] += time.monotonic() - start
+
+
 def process_filters(filters, article, only_actions=None):
     skipped, read, liked = False, None, False
     filters = filters or []
@@ -205,7 +241,9 @@ def process_filters(filters, article, only_actions=None):
         tags = [tag.lower() for tag in article.get("tags", [])]
         match filter_type:
             case FiltersType.REGEX:
-                matching = re.match(pattern, title)
+                matching = match_regex(pattern, title, article.get("user_id"))
+                if matching is None:
+                    continue
             case FiltersType.MATCH:
                 matching = pattern in title
             case FiltersType.EXACT_MATCH:
