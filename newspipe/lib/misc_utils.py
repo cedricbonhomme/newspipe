@@ -39,9 +39,10 @@ from flask import request
 
 from newspipe.bootstrap import application
 from newspipe.lib.utils import clear_string
+from newspipe.lib.utils import internal_url
 
 
-from urllib.parse import parse_qs, urljoin, urlparse, urlunparse
+from urllib.parse import parse_qs, urlparse, urlunparse
 
 logger = logging.getLogger(__name__)
 
@@ -51,13 +52,14 @@ ALLOWED_EXTENSIONS = {"xml", "opml", "json"}
 def is_safe_url(target):
     """
     Ensures that a redirect target will lead to the same server.
+
+    Returns the absolute form of the target, never the target itself: a value
+    such as "http:///evil.example" is on this host for urllib, but browsers
+    read it as "http://evil.example/".
     """
-    ref_url = urlparse(request.host_url)
-    test_url = urlparse(urljoin(request.host_url, target))
-    if test_url.scheme in ("http", "https") and ref_url.netloc == test_url.netloc:
-        return target
-    else:
+    if not target:
         return None
+    return internal_url(target)
 
 
 def get_redirect_target():

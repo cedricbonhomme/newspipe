@@ -98,7 +98,7 @@ def clear_string(data):
     return p.sub("", q.sub(" ", data))
 
 
-def _is_internal_url(candidate):
+def internal_url(candidate):
     """Return the absolute form of ``candidate`` if it points back at this
     application, otherwise None.
 
@@ -130,9 +130,9 @@ def safe_redirect_url(default="home"):
     for candidate in (request.args.get("next"), request.referrer):
         if not candidate:
             continue
-        internal_url = _is_internal_url(candidate)
-        if internal_url:
-            return internal_url
+        url = internal_url(candidate)
+        if url:
+            return url
     return url_for(default)
 
 
