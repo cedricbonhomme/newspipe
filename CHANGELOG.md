@@ -3,6 +3,11 @@ Newspipe Changelog
 
 ## Unreleased
 
+### Improvements
+
+- [home] Marking a feed as read from the home page no longer reloads the whole page: only the unread counters and the list of articles are updated.
+- [home] A feed whose unread counter reaches 0 is now moved to "Nothing to read" right away, without waiting for the page to be reloaded.
+
 ### Security
 
 - Hardened the SSRF guard. Reported by Peter Wilfahrt ([@p-w](https://github.com/p-w)).

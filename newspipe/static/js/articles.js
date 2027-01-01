@@ -19,17 +19,58 @@
  */
 
 function change_unread_counter(feed_id, increment) {
-    el = document.getElementById("unread-"+feed_id)
-    if (el != null) {
-      var new_value = parseInt(el.textContent) + increment;
-      document.getElementById("unread-"+feed_id).textContent = new_value;
+    var badge = document.getElementById("unread-" + feed_id);
+    if (badge != null) {
+        set_unread_counter(feed_id, parseInt(badge.textContent) + increment);
     }
 
-    document.getElementById("total-unread").textContent = parseInt(document.getElementById("total-unread").textContent) + increment;
+    var total = document.getElementById("total-unread");
+    total.textContent = parseInt(total.textContent) + increment;
+}
 
-    if (new_value == 0) {
-        document.getElementById("unread-"+feed_id).display = "none";
+
+// Initial position, in the sidebar, of the feeds moved to "Nothing to read".
+var feed_positions = {};
+
+// Set the unread counter of a feed in the sidebar. As when the page is loaded,
+// a feed without unread articles is listed under "Nothing to read", and a
+// category without such feeds is hidden.
+function set_unread_counter(feed_id, value) {
+    var badge = document.getElementById("unread-" + feed_id);
+    if (badge == null) return; // already under "Nothing to read"
+    badge.textContent = value;
+    badge.classList.toggle("d-none", value <= 0);
+
+    var nothing_to_read = document.getElementById("collapse-unread");
+    var entry = badge.closest(".feed-menu");
+    var commands = entry.nextElementSibling;
+    var position = feed_positions[feed_id];
+    var category;
+    if (value <= 0 && !position) {
+        category = entry.closest(".feed-category");
+        position = document.createComment("feed " + feed_id);
+        feed_positions[feed_id] = position;
+        entry.before(position);
+        // the feeds are sorted by title
+        var title = feed_entry_title(entry);
+        var next = Array.from(nothing_to_read.querySelectorAll(".feed-menu")).find(function(other) {
+            return feed_entry_title(other) > title;
+        });
+        nothing_to_read.insertBefore(entry, next || null);
+        entry.after(commands);
     }
+    else if (value > 0 && position) {
+        position.replaceWith(entry, commands);
+        delete feed_positions[feed_id];
+        category = entry.closest(".feed-category");
+    }
+    if (category) {
+        category.classList.toggle("d-none", category.querySelector(".feed-menu") == null);
+    }
+}
+
+function feed_entry_title(entry) {
+    return entry.querySelector(".nav-mark").textContent.trim().toLowerCase();
 }
 
 

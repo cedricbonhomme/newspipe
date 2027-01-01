@@ -204,6 +204,9 @@ def history(year=None, month=None):
 def mark_as(new_value="read", feed_id=None, article_id=None):
     """
     Mark a single article or all articles of a feed as read/unread.
+
+    Redirects to the home page, or returns the number of unread articles left
+    to the clients asking for JSON (in-place update of the home page).
     """
     readed = new_value == "read"
     art_contr = ArticleController(current_user.id)
@@ -220,6 +223,12 @@ def mark_as(new_value="read", feed_id=None, article_id=None):
     else:
         message = "All article marked as %s."
     art_contr.update(filters, {"readed": readed})
+    if request.accept_mimetypes.best == "application/json":
+        # Same count as the badge of the home page.
+        total_unread = art_contr.read(
+            readed=False, **art_contr.not_read_later_filter()
+        ).count()
+        return jsonify(total_unread=total_unread)
     flash(gettext(message % new_value), "info")
 
     # if readed:

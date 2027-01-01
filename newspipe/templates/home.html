@@ -102,7 +102,7 @@
 
             {# Categories: match original behavior — list only feeds that have unread (feed.id in unread.keys()) #}
             {% for catid, nbunread in unread_by_cat|dictsort(by='value')|reverse if catid %}
-                <ul class="nav flex-column">
+                <ul class="nav flex-column feed-category">
                     <div class="bg-primary clearfix text-sm-left font-weight-bold">
                         <button class="btn btn-primary btn-sm float-end" type="button"
                                 data-bs-toggle="collapse"
@@ -143,7 +143,7 @@
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-link p-0"><i class="bi bi-envelope" aria-hidden="true" title="{{ _('Mark this feed as unread') }}"></i></button>
                                     </form>
-                                    <form action="{{ url_for('article.mark_as', new_value='read', feed_id=feed.id) }}" method="post" class="d-inline">
+                                    <form action="{{ url_for('article.mark_as', new_value='read', feed_id=feed.id) }}" method="post" class="d-inline mark-feed-read">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark this feed as read') }}"></i></button>
                                     </form>
@@ -190,7 +190,7 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-link p-0"><i class="bi bi-envelope" aria-hidden="true" title="{{ _('Mark this feed as unread') }}"></i></button>
                                 </form>
-                                <form action="{{ url_for('article.mark_as', new_value='read', feed_id=fid) }}" method="post" class="d-inline">
+                                <form action="{{ url_for('article.mark_as', new_value='read', feed_id=fid) }}" method="post" class="d-inline mark-feed-read">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark this feed as read') }}"></i></button>
                                 </form>
@@ -237,7 +237,7 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-link p-0"><i class="bi bi-envelope" aria-hidden="true" title="{{ _('Mark this feed as unread') }}"></i></button>
                                 </form>
-                                <form action="{{ url_for('article.mark_as', new_value='read', feed_id=fid) }}" method="post" class="d-inline">
+                                <form action="{{ url_for('article.mark_as', new_value='read', feed_id=fid) }}" method="post" class="d-inline mark-feed-read">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark this feed as read') }}"></i></button>
                                 </form>
@@ -281,7 +281,7 @@
                                 <th scope="col">
                                     <form id="mark-feed-read" action="{{ url_for('article.mark_as', new_value='read', feed_id=feed_id) }}"
                                           data-action-base="{{ url_for('article.mark_as', new_value='read') }}/feed/"
-                                          method="post" class="d-inline{% if not feed_id %} d-none{% endif %}">
+                                          method="post" class="d-inline mark-feed-read{% if not feed_id %} d-none{% endif %}">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-link p-0"><i class="bi bi-check-lg" aria-hidden="true" title="{{ _('Mark this feed as read') }}"></i></button>
                                     </form>
@@ -613,7 +613,7 @@
       let state = readState(window.location.search);
       let showFeedCol = {{ (not feed_id) | tojson }};
       let currentFilter = state.filter_;
-      let navigating = false;
+      let pending = null; // arguments of the showView() call in progress
       let generation = 0;
       const I18N = {
         markRead: {{ _('Mark this article as read') | tojson }},
@@ -832,7 +832,7 @@
       async function showView(newState, pushHistory) {
         const gen = ++generation;
         const url = stateUrl(newState);
-        navigating = true;
+        pending = [newState, pushHistory];
         listBox.classList.add("opacity-50");
         try {
           const data = await fetchPage(newState, 0);
@@ -854,7 +854,7 @@
           syncChrome();
           if (scrollRoot) scrollRoot.scrollTop = 0;
           else window.scrollTo(0, 0);
-          navigating = false;
+          pending = null;
           listBox.classList.remove("opacity-50");
           watchSentinel();
         } catch (e) {
@@ -877,8 +877,44 @@
         showView(readState(window.location.search), false);
       });
 
+      // Mark a feed as read, from the sidebar or from the header of the list.
+      // Falls back on a regular submission of the form if the request fails.
+      document.addEventListener("submit", async function (event) {
+        const form = event.target.closest("form.mark-feed-read");
+        if (!form) return;
+        event.preventDefault();
+        const button = form.querySelector("button");
+        if (button.disabled) return;
+        const item = form.closest("[data-bs-feed]"); // sidebar entry
+        const feedId = item ? item.dataset.bsFeed : state.feed;
+        const action = form.action; // the one of the header follows the view
+        button.disabled = true;
+        try {
+          const resp = await fetch(action, {
+            method: "POST",
+            headers: { "Accept": "application/json" },
+            body: new FormData(form),
+          });
+          if (!resp.ok) throw new Error("Failed to mark the feed as read (" + resp.status + ")");
+          const data = await resp.json();
+          set_unread_counter(feedId, 0); // see static/js/articles.js
+          document.getElementById("total-unread").textContent = data.total_unread;
+        } catch (e) {
+          console.error(e);
+          form.action = action;
+          form.submit();
+          return;
+        } finally {
+          button.disabled = false;
+        }
+        // Reload the list if it can contain articles of this feed. A view
+        // requested meanwhile may have been read before the update.
+        const [view, pushHistory] = pending || [state, false];
+        if (view.feed === "0" || view.feed === feedId) showView(view, pushHistory);
+      });
+
       async function loadMore() {
-        if (loading || navigating || !hasMore) return;
+        if (loading || pending || !hasMore) return;
         const gen = generation;
         loading = true;
         if (spinner) spinner.classList.remove("d-none");
